@@ -44,6 +44,25 @@
  }
  if(typeof module==='object'&&module.exports){module.exports={dayValue,distanceValue,localDate,findNext};return}
  if(!root.document)return;
+ // One read-only query shared by both visual surfaces. No new plans, writes or polling.
+ async function readCurrent(){
+  let db,vehicle=null,item=null,failed=false;
+  try{
+   const garage=root.TablohActiveVehicle;if(!garage)throw Error('garage-unavailable');
+   db=await garage.open();({active:vehicle}=await garage.list(db));
+   if(vehicle){const {rows,config}=await readRows(db,vehicle.id);const smart=root.TablohSmart?.buildPlans(vehicle,config,rows,localDate())||[];item=findNext(vehicle,rows,smart);}
+  }catch{failed=true}finally{db?.close()}
+  return {vehicle,item,failed};
+ }
+ root.TablohNativeMaintenance=Object.freeze({async read(){
+  const {vehicle,item,failed}=await readCurrent();
+  if(failed)return null;
+  const name=[vehicle?.make,vehicle?.model].filter(Boolean).join(' ')||vehicle?.name||'';
+  if(!item)return {vehicle:name,scheduled:false};
+  const rule=item.row.smartKey&&root.TablohSmart?.ruleFor(item.row.smartKey);
+  return {vehicle:name,scheduled:true,ar:rule?.ar||item.row.type||'',en:rule?.en||item.row.type||'',
+   days:item.days,km:item.km,estimated:item.row.estimated===true,overdue:item.overdue===true};
+ }});
  (root.TablohAutoHomeCards ||= {}).maintenance=(card)=>{
   const document=card.ownerDocument,ar=document.documentElement.lang!=='en',t=(a,b)=>ar?a:b;
   const locale=ar?'ar-EG':'en-GB',num=new Intl.NumberFormat(locale),fmt=new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'});
@@ -80,16 +99,7 @@
    return [distance||day,day&&distance?t('أو '+day+'، أيهما أقرب','or '+day+', whichever comes first'):''];
   }
   async function refresh(){
-   const version=++stamp;let db,vehicle=null,item=null,failed=false;
-   try{
-    const garage=root.TablohActiveVehicle;if(!garage)throw Error('garage-unavailable');
-    db=await garage.open();({active:vehicle}=await garage.list(db));
-    if(vehicle){
-     const {rows,config}=await readRows(db,vehicle.id);
-     const smart=root.TablohSmart?.buildPlans(vehicle,config,rows,localDate())||[];
-     item=findNext(vehicle,rows,smart);
-    }
-   }catch{failed=true}finally{db?.close()}
+   const version=++stamp,{vehicle,item,failed}=await readCurrent();
    if(!active||version!==stamp)return;
    selected=item;v=vehicle;
    card.dataset.maintenanceOverdue=String(!!item?.overdue);

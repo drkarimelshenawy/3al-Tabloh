@@ -19,6 +19,9 @@ function generate(){
   return '        new Spec('+[quote(id),quote(t.ar),quote(t.en),quote(base.display||'automatic'),quote(base.background||'none'),quote(t.face),t.radius, 'new int[]{'+palette(dark)+'}', 'new int[]{'+palette(light)+'}',quote(frame(id,'portrait')),quote(frame(id,'landscape'))].join(',')+')';
  });
  const variants=Object.keys(C.variants).map(key=>'        case '+quote(key)+':return dark?'+color(C.resolve({surface:'drive',theme:'obsidian',display:'dark-blue',variant:key},true).accent)+':'+color(C.resolve({surface:'drive',theme:'obsidian',display:'light',variant:key},false).accent)+';').join('\n');
+ const list=values=>'new String[]{'+values.map(quote).join(',')+'}';
+ const views=Object.keys(C.vehicles).map(id=>'        case '+quote(id)+':return '+list(C.views(id))+';').join('\n');
+ const gaugeLabels=Object.entries(C.speedometerNames).map(([id,label])=>'        case '+quote(id)+':return ar?'+quote(label[0])+':'+quote(label[1])+';').join('\n');
  return `package com.altabloh.app;
 
 // Generated from design-studio/core.js and cockpit/theme-board-definition.js. Do not hand-edit.
@@ -32,6 +35,18 @@ final class DriveNativeThemeCatalog {
         }
         DriveNativeLayout layout(boolean wide){return DriveNativeLayout.decode(wide?landscape:portrait,wide);}
     }
+    static final String[] GAUGES=${list(C.gauges)};
+    static final String[] RPM_FACES=${list(C.rpmFaces)};
+    static final String[] CLOCKS=${list(C.clocks)};
+    static final String[] VEHICLES=${list(Object.keys(C.vehicles))};
+    static String[] views(String id){switch(id){
+${views}
+        default:return new String[]{"side"};
+    }}
+    static String gaugeLabel(String id,boolean ar){switch(id){
+${gaugeLabels}
+        default:return id;
+    }}
     static final Spec[] ALL={
 ${entries.join(',\n')}
     };

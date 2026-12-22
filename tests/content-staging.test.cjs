@@ -7,7 +7,7 @@ test('publishes Content Center with a trusted app version and no retired map exp
  t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
  const write=(relative,body='fixture')=>{const f=path.join(tmp,relative);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,body)};
  const copy=relative=>write(relative,fs.readFileSync(path.join(root,relative)));
- for(const p of ['scripts/build-pages.cjs','scripts/prepare-android.cjs','scripts/offline-package-payload.cjs','scripts/release-manifest.cjs','scripts/release-version.cjs','index.html','package.json','sw.js','content/index.html','content/content.css','content/content.js','assets/tabloh-asset-manager.js','intelligence/system-health.js','intelligence/cockpit-health.js','intelligence/core.js','intelligence/support-report.js','cockpit/automation-center.js'])copy(p);
+ for(const p of ['scripts/build-pages.cjs','scripts/prepare-android.cjs','scripts/native-navigation-compaction.cjs','scripts/offline-package-payload.cjs','scripts/release-manifest.cjs','scripts/release-version.cjs','index.html','package.json','sw.js','content/index.html','content/content.css','content/content.js','assets/tabloh-asset-manager.js','intelligence/system-health.js','intelligence/cockpit-health.js','intelligence/core.js','intelligence/support-report.js','cockpit/automation-center.js'])copy(p);
  write('assets/garaj-pro/asset-manifest.json','[]');
  write('assets/offline-regions/legacy-demo.roads','synthetic historical source');
  write('manifest.webmanifest','{"icons":[]}');

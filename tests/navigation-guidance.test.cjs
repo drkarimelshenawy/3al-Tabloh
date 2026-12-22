@@ -176,7 +176,9 @@ async function ui(localPack=null, shared=false,options={}){
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/routing-service.js'),'utf8'),cell);
  vm.runInContext(fs.readFileSync(require.resolve('../cockpit/guidance-audio.js'),'utf8'),cell);
  if(options.nativeCatalog)vm.runInContext(fs.readFileSync(require.resolve('../cockpit/native-trip.js'),'utf8'),cell);
- vm.runInContext(fs.readFileSync(require.resolve('../cockpit/hybrid-navigation.js'),'utf8'),cell);
+ const implementation=process.env.TABLOH_TEST_PACKAGED_NAV==='1'
+  ?require('node:path').resolve(__dirname,'../dist-android/cockpit/hybrid-navigation.js'):require.resolve('../cockpit/hybrid-navigation.js');
+ vm.runInContext(fs.readFileSync(implementation,'utf8'),cell);
  document.dispatchEvent({type:'DOMContentLoaded'});
  const children=node=>node?.children?.flatMap(x=>typeof x==='string'?[]:[x,...children(x)])||[];
  const button=label=>[...children(elements.navJourney),...children(elements.navSettings)].find(x=>x.textContent===label||x.attributes['aria-label']===label);

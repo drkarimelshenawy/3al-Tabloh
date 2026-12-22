@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {speedSample,rpmSample,mediaSample,tripSample,navigationSample,snapshot,commandAllowed,install}=require('../cockpit/drive-native-live.js');
+const {speedSample,rpmSample,mediaSample,tripSample,navigationSample,technicalSample,weatherCard,prayerCard,maintenanceCard,snapshot,commandAllowed,install}=require('../cockpit/drive-native-live.js');
 const now=10000;
 test('speed and RPM carry actual acquisition timestamps, not repaint times',()=>{
  const speed=speedSample({source:'gps',kmh:12,timestamp:8000});
@@ -33,7 +33,9 @@ test('trip statistics respect existing privacy flags',()=>{
 test('preview observes owner events and does not create driving sessions',()=>{
  const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
  const native=read('src/native/android/DriveNativeDashboard.java'),plugin=read('src/native/android/DriveNativePreviewPlugin.java'),js=read('cockpit/drive-native-live.js'),media=read('cockpit/smart-media.js');
- assert.doesNotMatch(native+plugin,/watchPosition|requestLocationUpdates|startForegroundService|startService\(|new WebView|BluetoothAdapter|MediaSessionManager|startActivity\(/);
+ assert.doesNotMatch(native+plugin,/watchPosition|requestLocationUpdates|startForegroundService|startService\(|new WebView|BluetoothAdapter|MediaSessionManager/);
+ assert.equal((native.match(/startActivity\(/g)||[]).length,1);
+ assert.match(native,/new android.content.Intent\(activity,DriveNativePhotoActivity.class\)/);
  assert.match(plugin,/handleOnPause\(\)\{closeDashboard/);
  assert.match(js,/tabloh-media-transport/);assert.match(js,/tabloh-obd-readings/);assert.match(js,/tabloh-trip-summary/);
  assert.match(media,/if\(drive&&root.TablohNativeWidgetMediaActive===true\)/);
@@ -99,4 +101,22 @@ test('live adapter admits read-only entry for a parked active trip without unloc
   callbacks.get('nativeWidgetAction')({action:'nav-search',id:'4'});
   await new Promise(r=>setImmediate(r));assert.equal(searched,1);assert.equal(ended,1);assert.equal(callbacks.size,0);
  }finally{await p.close()}
+});
+
+test('technical widgets rely only on actual current OBD PID samples and discard disconnects',()=>{
+ const row=(pid,value,timestamp)=>({pid,reading:{value},timestamp});
+ const state={connected:true,live:true,rows:[row('05',89,now-10),row('42',13.8,now-100),row('2F',55,now-100)]};
+ assert.deepEqual(technicalSample(state,now),{ENGINE_TEMP:{value:89,at:now-10},VOLTAGE:{value:13.8,at:now-100},FUEL:{value:55,at:now-100}});
+ assert.deepEqual(technicalSample({...state,connected:false},now),{});
+ assert.deepEqual(technicalSample(state,now+5001),{});
+ assert.deepEqual(technicalSample({...state,rows:[row('05',999,now)]},now),{});
+});
+test('optional widget data displays real cached weather, calculated prayer and maintenance only',()=>{
+ const weather=weatherCard({temp:26,state:'stale',fetchedAt:now-20,label:['القاهرة','Cairo'],condition:['صافي','Clear']},now,false);
+ assert.match(weather.main,/26°C/);assert.match(weather.sub,/Cached.*Open-Meteo/);
+ assert.equal(weatherCard({temp:26,state:'expired',fetchedAt:now},now,false),null);
+ assert.match(prayerCard({id:'fajr',time:now+60000,minutes:1},now,true).main,/الفجر/);
+ assert.equal(prayerCard({id:'unknown',time:now+60000,minutes:1},now,true),null);
+ assert.equal(maintenanceCard(null,now,true),null);
+ assert.match(maintenanceCard({scheduled:true,ar:'زيت',days:-3,km:300,estimated:true},now,true).sub,/متأخرة.*تقديرية/);
 });

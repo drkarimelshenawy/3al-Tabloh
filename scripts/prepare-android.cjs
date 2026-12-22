@@ -30,6 +30,10 @@ fs.cpSync(source, target, { recursive: true, filter: entry => {
 } });
 
 
+// Deterministic native-only staging transformation; parity verifies its exact bytes.
+const {compactNavigation}=require('./native-navigation-compaction.cjs');
+const navAsset=path.join(target,'cockpit','hybrid-navigation.js');
+if(fs.existsSync(navAsset))fs.writeFileSync(navAsset,compactNavigation(fs.readFileSync(navAsset)));
 const page = path.join(target, 'index.html');
 let html = fs.readFileSync(page, 'utf8');
 

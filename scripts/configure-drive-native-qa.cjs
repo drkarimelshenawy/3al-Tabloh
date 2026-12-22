@@ -2,12 +2,12 @@
 // Run only AFTER normal generation and --check; production identifiers remain untouched.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),app=path.join(root,'android/app');
-const id='com.altabloh.app.driveqa';
+const id=process.env.TABLOH_DRIVE_QA_INTEGRATED==='1'?'com.altabloh.app.driveqa.integrated':'com.altabloh.app.driveqa';
 function edit(file,fn){const p=path.join(app,file),before=fs.readFileSync(p,'utf8'),after=fn(before);fs.writeFileSync(p,after);}
 edit('build.gradle',s=>{
  if(!s.includes('applicationId "com.altabloh.app"'))throw Error('Unexpected base applicationId');
  return s.replace('applicationId "com.altabloh.app"','applicationId "'+id+'"')
- .replace(/versionName "[^"]+"/,'versionName "1.2.4-driveqa"');
+ .replace(/versionName "[^"]+"/,'versionName "1.2.4-driveqa-integrated"');
 });
 edit('src/main/AndroidManifest.xml',s=>{
  if(!s.includes('android:name=".DriveModeActivity"'))throw Error('Missing native foundation');

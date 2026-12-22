@@ -107,7 +107,16 @@ function parity(web,native){
   if(removed.has(p)){if(n.has(p))throw Error('Unexpected web-only asset in Android '+p);continue}
   if(!n.has(p))throw Error('Missing Android asset '+p);
   if(changed.has(p)){if(h===n.get(p))throw Error('Missing Android HTML adaptation '+p);continue}
-  if(h!==n.get(p))throw Error('Shared bundle mismatch '+p);
+  if(h!==n.get(p)){
+   // Do not exempt the native navigation source: independently reproduce the
+   // pinned, identifier-only transformation and compare its exact digest.
+   if(p!=='cockpit/hybrid-navigation.js')throw Error('Shared bundle mismatch '+p);
+   const bytes=fs.readFileSync(path.join(web,p));
+   const expected=require('./native-navigation-compaction.cjs').compactNavigation(bytes);
+   if(crypto.createHash('sha256').update(expected).digest('hex')!==n.get(p))
+    throw Error('Shared bundle mismatch '+p);
+   continue;
+  }
   shared.push({path:p,sha256:h});
  }
  for(const p of n.keys())if(!w.has(p)&&!added.has(p))throw Error('Unexpected Android asset '+p);

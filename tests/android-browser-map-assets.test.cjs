@@ -19,6 +19,7 @@ test('Android staging excludes the retired browser map trial without mutating it
   require('./garage-preview-fixture.cjs')(root,'dist');
   const exists = file => fs.existsSync(path.join(root, file));
   write('scripts/prepare-android.cjs', fs.readFileSync(require.resolve('../scripts/prepare-android.cjs')));
+  write('scripts/native-navigation-compaction.cjs', fs.readFileSync(require.resolve('../scripts/native-navigation-compaction.cjs')));
   for (const f of ['scripts/release-manifest.cjs','scripts/release-version.cjs','scripts/offline-package-payload.cjs','package.json']) {
     write(f, fs.readFileSync(path.join(__dirname, '..', f)));
   }

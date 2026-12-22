@@ -29,6 +29,15 @@ test('parity rejects modified, missing and extra non-platform files',()=>{
   put(w,'assets/shared.js','same');put(n,'assets/shared.js','same');
   put(w,'design-studio/core.js','same studio code');put(n,'design-studio/core.js','same studio code');
   assert.equal(parity(w,n).shared.length,2);
+  const navigation='cockpit/hybrid-navigation.js';
+  const original=Buffer.from('/* '+('fixture '.repeat(10000))+' */\nfunction navigation(){return 1;}');
+  const expected=require('../scripts/native-navigation-compaction.cjs').compactNavigation(original);
+  put(w,navigation,original);put(n,navigation,expected);
+  assert.equal(parity(w,n).shared.length,2);
+  put(n,navigation,Buffer.concat([expected,Buffer.from('changed')]));
+  assert.throws(()=>parity(w,n),/Shared bundle mismatch cockpit\/hybrid-navigation\.js/);
+  fs.rmSync(path.join(w,navigation));fs.rmSync(path.join(n,navigation));
+
   // Hosted metadata stays outside the APK and must match the tracked source.
   const boundary='offline-data/egypt-governorate-boundaries.json';
   const mapManifest='offline-data/eg-alx-map-20261215/manifest.json';

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {configure}=require('../scripts/configure-drive-native.cjs');
-const names=['DriveModeActivity.java','DriveNativeLayout.java','DriveNativeDisplayPolicy.java','DriveNativePreviewPlugin.java','DriveNativeDashboard.java','DriveNativeLiveState.java','DriveNativeThemeCatalog.java','DriveNativeDesign.java','DriveNativeArt.java','TablohJavaCrashCapture.java','TablohStartupDiagnostics.java'];
+const names=['DriveModeActivity.java','DriveNativeLayout.java','DriveNativeDisplayPolicy.java','DriveNativePreviewPlugin.java','DriveNativeDashboard.java','DriveNativeLiveState.java','DriveNativeThemeCatalog.java','DriveNativeDesign.java','DriveNativeArt.java','DriveNativePhotoActivity.java','TablohJavaCrashCapture.java','TablohStartupDiagnostics.java'];
 function fixture(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'drive-native-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));

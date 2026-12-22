@@ -33,6 +33,7 @@
     "maplibre-gl": "5.24.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.2"
+    "@capacitor/cli": "8.6.2",
+    "terser": "5.44.0"
   }
 }

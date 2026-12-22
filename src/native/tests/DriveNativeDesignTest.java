@@ -36,6 +36,18 @@ public final class DriveNativeDesignTest {
         check(identities.size()==5&&faces.size()==5&&keys.size()==20,"featured identity count");
         check(DriveNativeDesign.decode("bad").encode().equals(DriveNativeDesign.defaults().encode()),"invalid style");
         check(DriveNativeDesign.decode("1;bad,bad,bad,bad,bad,bad,bad").encode().equals(DriveNativeDesign.defaults().encode()),"unknown style values normalized");
+        check(DriveNativeThemeCatalog.GAUGES.length==29&&DriveNativeThemeCatalog.CLOCKS.length==10,"original face catalogs");
+        DriveNativeDesign expanded=new DriveNativeDesign("dark-blue","ocean","personal","neon-pulse","round","large","mono","luxury","analog","bar","pickup","three-quarter","12",null,null);
+        check(expanded.view.equals("side"),"unsupported vehicle angle normalized");
+        check(expanded.encode().equals(DriveNativeDesign.decode(expanded.encode()).encode()),"expanded style persistence");
+        check(DriveNativeDesign.decode("1;theme,theme,theme,theme,theme,normal,system").clock.equals("digital"),"phase 4 profile migration");
+        check(expanded.wallpaper("mountain").clock.equals("luxury"),"changing wallpaper preserves instrument choices");
+        check(DriveNativeLiveState.qaLayoutEditor("com.altabloh.app.driveqa.integrated",true),"isolated QA package supported");
+        for(DriveNativeLayout.Kind kind:DriveNativeLayout.Kind.values()){
+            DriveNativeLayout empty=new DriveNativeLayout(java.util.Collections.emptyList());
+            DriveNativeLayout placed=empty.add(kind);check(placed.find(kind)!=null,"every widget insertable: "+kind);
+            check(DriveNativeLayout.decode(placed.encode(),false).find(kind)!=null,"every widget restores: "+kind);
+        }
         System.out.println("PASS: "+checks+" Drive Native theme checks");
     }
 }

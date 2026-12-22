@@ -7,7 +7,7 @@ import java.util.List;
 /** Launcher-independent, logical grid. Inspired by AutoSmart's vacancy/placement policy. */
 final class DriveNativeLayout {
     static final int COLUMNS = 12, ROWS = 12;
-    enum Kind { CLOCK, SPEED, MAP, MEDIA, TRIP, OBD }
+    enum Kind { CLOCK, SPEED, MAP, MEDIA, TRIP, OBD, RPM, ENGINE_TEMP, VOLTAGE, FUEL, VEHICLE, WEATHER, PRAYER, MAINTENANCE }
     static final class Card {
         final Kind kind;
         final int x, y, w, h;
@@ -90,10 +90,13 @@ final class DriveNativeLayout {
         for(Card c:cards)if(c.kind==kind)return c;
         return null;
     }
+    static int minWidth(Kind kind){return kind==Kind.MAP?4:kind==Kind.SPEED||kind==Kind.RPM?3:2;}
+    static int minHeight(Kind kind){return minWidth(kind);}
     DriveNativeLayout add(Kind kind) {
         if(kind==null||find(kind)!=null)return this;
-        for(int y=0;y<=ROWS-2;y++)for(int x=0;x<=COLUMNS-3;x++){
-            DriveNativeLayout next=place(new Card(kind,x,y,3,2));
+        int w=kind==Kind.MAP?4:3,h=kind==Kind.MAP?4:kind==Kind.SPEED||kind==Kind.RPM?3:2;
+        for(int y=0;y<=ROWS-h;y++)for(int x=0;x<=COLUMNS-w;x++){
+            DriveNativeLayout next=place(new Card(kind,x,y,w,h));
             if(next!=this)return next;
         }
         return this;
@@ -111,7 +114,7 @@ final class DriveNativeLayout {
     }
     static DriveNativeLayout decode(String raw,boolean landscape){return decode(raw,defaults(landscape));}
     static DriveNativeLayout decode(String raw,DriveNativeLayout fallback){
-        if(raw==null||raw.length()>512)return fallback;
+        if(raw==null||raw.length()>1500)return fallback;
         try{
             String[] rows=raw.split(";",-1);
             if(!"1".equals(rows[0])||rows.length>Kind.values().length+1)throw new IllegalArgumentException();

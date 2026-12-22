@@ -127,6 +127,7 @@ public final class DriveModeActivity extends Activity {
         else if(v instanceof TextView)((TextView)v).setTextColor(palette.ink);
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)updateChromeColors(g.getChildAt(i));}
     }
+    @Override protected void onResume(){super.onResume();if(root!=null)refreshPreview();}
     @Override protected void onPause(){
         if(standalone!=null&&standalone.isShowing())standalone.dismiss();
         super.onPause();
@@ -183,20 +184,29 @@ public final class DriveModeActivity extends Activity {
             case MEDIA:return t("الموسيقى","Media");
             case TRIP:return t("الرحلات","Trips");
             case OBD:return "OBD";
-            default:throw new IllegalArgumentException();
+            case RPM:return "RPM";
+            case ENGINE_TEMP:return t("حرارة المحرك","Coolant");
+            case VOLTAGE:return t("الفولت","Voltage");
+            case FUEL:return t("الوقود","Fuel");
+            case VEHICLE:return t("المركبة","Vehicle");
+            case WEATHER:return t("الطقس","Weather");
+            case PRAYER:return t("الصلاة القادمة","Next prayer");
+            case MAINTENANCE:return t("الصيانة","Maintenance");
+            default:return kindLabel(k);
         }
     }
+    private String kindLabel(DriveNativeLayout.Kind kind){return kind.name();}
     private View card(DriveNativeLayout.Kind kind) {
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);box.setPadding(dp(6),dp(4),dp(6),dp(4));
         box.setBackground(DriveNativeArt.panel(theme,palette,kind,false,getResources().getDisplayMetrics().density));
         TextView label=text(name(kind),15,palette.ink);label.setGravity(Gravity.CENTER);box.addView(label);
-        if(kind==DriveNativeLayout.Kind.SPEED){
-            box.addView(new DriveNativeArt.Gauge(this,palette,palette.cardAccent(kind)),new LinearLayout.LayoutParams(-1,0,1));
+        if(kind==DriveNativeLayout.Kind.SPEED||kind==DriveNativeLayout.Kind.RPM||kind==DriveNativeLayout.Kind.ENGINE_TEMP||kind==DriveNativeLayout.Kind.VOLTAGE||kind==DriveNativeLayout.Kind.FUEL){
+            box.addView(new DriveNativeArt.Gauge(this,palette,palette.cardAccent(kind),kind),new LinearLayout.LayoutParams(-1,0,1));
         }else if(kind==DriveNativeLayout.Kind.CLOCK) {
-            TextClock clock=new TextClock(this); clock.setTextColor(palette.ink);clock.setTextSize(22);
-            clock.setGravity(Gravity.CENTER);box.addView(clock);
-        } else {
+            box.addView(new DriveNativeArt.Clock(this,palette,palette.cardAccent(kind)),new LinearLayout.LayoutParams(-1,0,1));
+        }else if(kind==DriveNativeLayout.Kind.VEHICLE){box.addView(art.vehicle(palette),new LinearLayout.LayoutParams(-1,0,1));}
+        else {
             TextView state=text(t("في الوضع الأصلي","In original mode"),12,palette.muted);
             state.setGravity(Gravity.CENTER);box.addView(state);
         }

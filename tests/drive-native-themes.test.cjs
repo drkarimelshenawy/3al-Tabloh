@@ -16,7 +16,7 @@ test('native customization previews and commits independently, with guard and pe
  assert.match(dash,/if\(previewing&&!allowed\(\)\)\{cancelPreview/);
  assert.match(dash,/previewTheme\(entry.id\)/);
  assert.match(dash,/applyPreview\(\)/);assert.match(dash,/cancelPreview\(\)/);
- assert.match(dash,/design=design.card\(kind,/);assert.match(dash,/undoDesign.pop\(\)/);
+ assert.match(dash,/design.card\(kind,/);assert.match(dash,/undoDesign.pop\(\)/);
  assert.match(dash,/putString\(key\(\),layout.encode\(\)\)\.putString\(designKey\(\),design.encode\(\)\)/);
 });
 test('real drag and resize transformations happen on pointer move; model commit only on drop',()=>{
