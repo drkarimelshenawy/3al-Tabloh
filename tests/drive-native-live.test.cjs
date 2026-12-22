@@ -37,7 +37,7 @@ test('preview observes owner events and does not create driving sessions',()=>{
  assert.match(plugin,/handleOnPause\(\)\{closeDashboard/);
  assert.match(js,/tabloh-media-transport/);assert.match(js,/tabloh-obd-readings/);assert.match(js,/tabloh-trip-summary/);
  assert.match(media,/if\(drive&&root.TablohNativeWidgetMediaActive===true\)/);
- assert.match(native,/prefs\.edit\(\)\.putString\(key\(\),layout\.encode\(\)\)/);
+ assert.match(native,/\.putString\(key\(\),layout\.encode\(\)\)/);
 });
 test('independent QA layout editor opens through explicit confirmation without disabling the live safety gate',()=>{
  const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');

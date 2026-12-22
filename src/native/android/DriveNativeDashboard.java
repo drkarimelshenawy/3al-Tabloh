@@ -40,8 +40,16 @@ final class DriveNativeDashboard extends Dialog {
     private FrameLayout mapHost;
     private Button navSearch,navStart,navStop;
     private long navAt;
-    private LinearLayout root,tools;private Grid grid;
-    private TextView status; private Button edit,play,next,previous,tripManage,obdManage;
+    private LinearLayout root,tools,top,designActions;private Grid grid;
+    private TextView status,title; private Button edit,play,next,previous,tripManage,obdManage,themes,studio;
+    private DriveNativeThemeCatalog.Spec theme;
+    private DriveNativeDesign design,savedDesign;
+    private DriveNativeDesign.Resolved colors;
+    private DriveNativeArt art;
+    private DriveNativeArt.Gauge speedGauge;
+    private String initialTheme="",savedThemeId="";
+    private boolean previewing;
+    private final ArrayDeque<DriveNativeDesign> undoDesign=new ArrayDeque<>();
     private AlertDialog chooser;
     private final Runnable tick=new Runnable(){public void run(){if(isShowing()){refresh();timer.postDelayed(this,500);}}};
     DriveNativeDashboard(Activity a,boolean ar,boolean immersive,int side,int offset,Events events){
@@ -53,35 +61,78 @@ final class DriveNativeDashboard extends Dialog {
         this.activity=a;this.ar=ar;this.immersive=immersive;this.side=side;this.offset=offset;this.events=events;
         layoutOnly=DriveNativeLiveState.qaLayoutEditor(a.getPackageName(),parkedQaConfirmation);
         prefs=a.getSharedPreferences("drive-native-layout-v1",Activity.MODE_PRIVATE);
+        art=new DriveNativeArt(a);
         setOnDismissListener(d->{timer.removeCallbacks(tick);if(chooser!=null)chooser.dismiss();events.mapHost(null);events.closed();});
         setCanceledOnTouchOutside(false);
     }
     private String t(String a,String b){return ar?a:b;}
     private int dp(float n){return Math.round(n*activity.getResources().getDisplayMetrics().density);}
-    private String key(){return landscape?"landscape":"portrait";}
-    private void load(){saved=DriveNativeLayout.decode(prefs.getString(key(),null),landscape);layout=saved;selected=null;undo.clear();editing=false;}
+    void initialTheme(String id){if(DriveNativeThemeCatalog.contains(id))initialTheme=id;}
+    private String key(){return DriveNativeDesign.layoutKey(theme.id,landscape);}
+    private String designKey(){return DriveNativeDesign.styleKey(theme.id,landscape);}
+    private boolean systemDark(){return (activity.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;}
+    private void load(){
+        String id=prefs.getString(DriveNativeDesign.SELECTED,initialTheme);theme=DriveNativeThemeCatalog.get(id);
+        savedThemeId=theme.id;previewing=false;
+        loadTheme(theme.id);savedDesign=design;saved=layout;editing=false;
+    }
+    private void loadTheme(String id){
+        theme=DriveNativeThemeCatalog.get(id);layout=DriveNativeLayout.decode(prefs.getString(key(),null),theme.layout(landscape));
+        design=DriveNativeDesign.decode(prefs.getString(designKey(),null));colors=new DriveNativeDesign.Resolved(theme,design,systemDark());
+        selected=null;undo.clear();undoDesign.clear();
+    }
+    private void previewTheme(String id){
+        if(!allowed()||editing)return;
+        if(!previewing){savedThemeId=theme.id;saved=layout;savedDesign=design;}
+        previewing=true;loadTheme(id);render();
+    }
+    private void previewDesign(DriveNativeDesign next){
+        if(!allowed()||editing)return;
+        if(!previewing){savedThemeId=theme.id;saved=layout;savedDesign=design;}
+        previewing=true;design=next;render();
+    }
+    private void cancelPreview(){
+        if(!previewing)return;
+        theme=DriveNativeThemeCatalog.get(savedThemeId);layout=saved;design=savedDesign;previewing=false;selected=null;
+        if(chooser!=null)chooser.dismiss();render();
+    }
+    private void applyPreview(){
+        if(!previewing||!allowed())return;
+        if(prefs.edit().putString(DriveNativeDesign.SELECTED,theme.id).putString(designKey(),design.encode()).commit()){
+            savedThemeId=theme.id;savedDesign=design;saved=layout;previewing=false;render();
+        }else Toast.makeText(activity,t("تعذر الحفظ","Could not save"),Toast.LENGTH_SHORT).show();
+    }
     void showDashboard(){
         landscape=activity.getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;load();
         root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff081320);
         root.setLayoutDirection(ar?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        LinearLayout top=new LinearLayout(activity);top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=label(layoutOnly?t("اختبار توزيع الويدجت","QA widget layout editor"):t("درايف مود Native • تجريبي","Drive Mode Native • experimental"),18);
-        top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        edit=button(t("تعديل","Edit"),()->{if(editing){cancelEdit();return;}if(allowed()){editing=true;selected=null;undo.clear();render();}});
-        top.addView(edit);top.addView(button(t("رجوع","Back"),this::dismiss));root.addView(top);
+        top=new LinearLayout(activity);top.setGravity(Gravity.CENTER_VERTICAL);
+        title=label("",15);title.setMaxLines(1);top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        themes=button(t("الثيمات","Themes"),this::showThemes);studio=button(t("التصميم","Design"),this::showStudio);
+        edit=button(t("تعديل","Edit"),()->{if(editing){cancelEdit();return;}if(allowed()&&!previewing){editing=true;selected=null;undo.clear();undoDesign.clear();render();}});
+        Button back=button(t("رجوع","Back"),this::dismiss);
+        for(Button b:new Button[]{themes,studio,edit,back}){b.setMinWidth(0);b.setMinimumWidth(0);b.setTextSize(12);top.addView(b,new LinearLayout.LayoutParams(-2,dp(44)));}
+        root.addView(top);
+        designActions=new LinearLayout(activity);
+        addDesignButton(t("تطبيق المعاينة","Apply preview"),this::applyPreview);
+        addDesignButton(t("إلغاء المعاينة","Cancel preview"),this::cancelPreview);
+        root.addView(designActions);
         status=label("",13);root.addView(status);
         tools=new LinearLayout(activity);tools.setOrientation(LinearLayout.VERTICAL);
         LinearLayout first=new LinearLayout(activity),second=new LinearLayout(activity);
         addTool(first,t("إضافة","Add"),()->library(false));addTool(first,t("استبدال","Replace"),()->library(true));
         addTool(first,t("حذف","Remove"),()->{if(selected!=null){DriveNativeLayout.Kind old=selected;selected=null;change(layout.remove(old));}});
-        addTool(second,t("تراجع","Undo"),()->{if(!undo.isEmpty()&&allowed()){layout=undo.pop();selected=null;render();}});
-        addTool(second,t("إعادة ضبط","Reset"),()->change(DriveNativeLayout.defaults(landscape)));
+        addTool(first,t("مظهر الكارت","Card style"),this::showCardStyle);
+        addTool(second,t("تراجع","Undo"),()->{if(!undo.isEmpty()&&allowed()){layout=undo.pop();design=undoDesign.pop();selected=null;render();}});
+        addTool(second,t("إعادة ضبط","Reset"),()->change(theme.layout(landscape)));
         addTool(second,t("حفظ","Save"),()->{
             if(!allowed())return;
-            if(prefs.edit().putString(key(),layout.encode()).commit()){saved=layout;editing=false;selected=null;undo.clear();render();}
+            if(prefs.edit().putString(DriveNativeDesign.SELECTED,theme.id).putString(key(),layout.encode()).putString(designKey(),design.encode()).commit()){saved=layout;savedDesign=design;editing=false;selected=null;undo.clear();undoDesign.clear();render();}
             else Toast.makeText(activity,t("تعذر الحفظ، حاول مرة أخرى","Could not save; try again"),Toast.LENGTH_SHORT).show();
         });
         addTool(second,t("إلغاء","Cancel"),this::cancelEdit);
+        String oldLayout=prefs.getString(landscape?"landscape":"portrait",null);
+        if(oldLayout!=null)addTool(second,t("السابق","Old layout"),()->change(DriveNativeLayout.decode(prefs.getString(landscape?"landscape":"portrait",null),theme.layout(landscape))));
         tools.addView(first);tools.addView(second);root.addView(tools);
         grid=new Grid();root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);show();
@@ -104,47 +155,139 @@ final class DriveNativeDashboard extends Dialog {
         });
         root.requestApplyInsets();if(layoutOnly)editing=true;render();timer.post(tick);
     }
-    private TextView label(String s,int size){TextView v=new TextView(activity);v.setText(s);v.setTextSize(size);v.setTextColor(Color.WHITE);v.setGravity(Gravity.CENTER);return v;}
-    private Button button(String s,Runnable action){Button b=new Button(activity);b.setText(s);b.setAllCaps(false);b.setOnClickListener(v->action.run());return b;}
+    private android.graphics.Typeface font(){return android.graphics.Typeface.create("serif".equals(colors.font)?"serif":"mono".equals(colors.font)?"monospace":"sans-serif",android.graphics.Typeface.NORMAL);}
+    private TextView label(String s,int size){TextView v=new TextView(activity);v.setText(s);v.setTextSize(size*colors.textScale);v.setTextColor(colors.ink);v.setTypeface(font());v.setGravity(Gravity.CENTER);return v;}
+    private Button button(String s,Runnable action){Button b=new Button(activity);b.setText(s);b.setAllCaps(false);b.setOnClickListener(v->action.run());styleButton(b);return b;}
+    private void styleButton(Button b){
+        b.setTextColor(new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{colors.muted,colors.ink}));
+        b.setTypeface(font());b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x33000000|(colors.accent&0x00ffffff)),
+            DriveNativeArt.panel(theme,colors,null,false,activity.getResources().getDisplayMetrics().density),null));
+    }
+    private void styleRootButtons(View v){
+        if(v instanceof Button){styleButton((Button)v);return;}
+        if(v instanceof TextView){((TextView)v).setTextColor(colors.ink);((TextView)v).setTypeface(font());}
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)styleRootButtons(g.getChildAt(i));}
+    }
+    private void addDesignButton(String label,Runnable action){Button b=button(label,action);b.setTextSize(12);designActions.addView(b,new LinearLayout.LayoutParams(0,dp(40),1));}
+    private void showThemes(){
+        if(!allowed()||editing)return;
+        ScrollView scroll=new ScrollView(activity);GridLayout list=new GridLayout(activity);list.setColumnCount(landscape?2:1);list.setPadding(dp(10),dp(6),dp(10),dp(6));
+        for(DriveNativeThemeCatalog.Spec entry:DriveNativeThemeCatalog.ALL){
+            DriveNativeDesign p=DriveNativeDesign.decode(prefs.getString(DriveNativeDesign.styleKey(entry.id,landscape),null));
+            DriveNativeDesign.Resolved c=new DriveNativeDesign.Resolved(entry,p,systemDark());
+            LinearLayout row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(4),dp(10),dp(4));
+            row.setBackground(DriveNativeArt.panel(entry,c,null,entry.id.equals(theme.id),activity.getResources().getDisplayMetrics().density));
+            DriveNativeArt.Gauge thumbnail=new DriveNativeArt.Gauge(activity,c,c.accent);row.addView(thumbnail,new LinearLayout.LayoutParams(dp(86),dp(66)));
+            TextView name=label(ar?entry.ar:entry.en,16);name.setTextColor(c.ink);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            row.setOnClickListener(v->{if(chooser!=null)chooser.dismiss();previewTheme(entry.id);});
+            GridLayout.LayoutParams tile=new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED),GridLayout.spec(GridLayout.UNDEFINED,1,1f));tile.width=0;tile.height=dp(76);tile.setMargins(dp(3),dp(3),dp(3),dp(3));list.addView(row,tile);
+        }
+        scroll.addView(list);chooser=new AlertDialog.Builder(activity).setTitle(t("الثيمات • اختر للمعاينة الحية","Themes • select for live preview")).setView(scroll).setNegativeButton(t("إغلاق","Close"),null).create();chooser.show();
+    }
+    private Spinner field(LinearLayout parent,String title,String[] values,String selected){
+        LinearLayout row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label=new TextView(activity);label.setText(title);label.setTextSize(13);
+        Spinner spinner=new Spinner(activity);String[] labels=new String[values.length];
+        for(int i=0;i<values.length;i++)labels[i]=option(values[i]);
+        ArrayAdapter<String> adapter=new ArrayAdapter<>(activity,android.R.layout.simple_spinner_dropdown_item,labels);
+        spinner.setAdapter(adapter);spinner.setSelection(Math.max(0,java.util.Arrays.asList(values).indexOf(selected)));
+        row.addView(label,new LinearLayout.LayoutParams(0,-2,1));row.addView(spinner,new LinearLayout.LayoutParams(0,dp(44),1));parent.addView(row);
+        return spinner;
+    }
+    private String option(String s){
+        switch(s){case "theme":return t("حسب الثيم","Theme default");case "automatic":return t("تلقائي","Automatic");case "light":return t("فاتح","Light");case "dark-blue":return t("داكن","Dark");case "none":return t("بدون صورة","No image");case "crisp":return t("حواف حادة","Crisp");case "round":return t("دائري","Rounded");case "normal":return t("عادي","Normal");case "compact":return t("صغير","Compact");case "large":return t("كبير","Large");case "pro-classic":return t("كلاسيكي","Classic");case "pro-digital":return t("رقمي","Digital");case "pro-minimal":return t("مبسط","Minimal");case "ring":return t("حلقي","Ring");case "dual":return t("مزدوج","Dual");case "ocean":return t("أزرق","Ocean");case "emerald":return t("زمردي","Emerald");case "titanium":return t("فضي","Titanium");case "amber":return t("ذهبي","Amber");case "red":return t("أحمر","Red");case "graphite":return t("جرافيت","Graphite");case "sand":return t("رملي","Sand");case "gradient":return t("تدرج","Gradient");case "road":return t("طريق ليلي","Night road");case "horizon":return t("الساحل","Coastal sunset");case "mountain":return t("جبال","Mountain");case "grid":return t("مدينة","City");case "ambient":return t("إضاءة نيون","Neon");case "carbon":return t("كربون","Carbon");case "solid":return t("لون ثابت","Solid");case "system":return t("خط النظام","System");case "serif":return t("كلاسيكي","Serif");case "mono":return t("أحادي","Mono");default:return s;}
+    }
+    private void showStudio(){
+        if(!allowed()||editing)return;
+        ScrollView scroll=new ScrollView(activity);LinearLayout content=new LinearLayout(activity);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),dp(4),dp(12),dp(4));
+        LinearLayout left=content,right=content;
+        if(landscape){
+            LinearLayout columns=new LinearLayout(activity);left=new LinearLayout(activity);right=new LinearLayout(activity);
+            left.setOrientation(LinearLayout.VERTICAL);right.setOrientation(LinearLayout.VERTICAL);
+            columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));content.addView(columns);
+        }
+        Spinner display=field(left,t("الإضاءة","Display"),DriveNativeDesign.DISPLAYS,design.display);
+        Spinner accent=field(left,t("اللون","Accent"),DriveNativeDesign.ACCENTS,design.accent);
+        Spinner wall=field(left,t("الخلفية","Background"),DriveNativeDesign.WALLS,design.wall);
+        Spinner gauge=field(left,t("عداد السرعة","Speedometer"),DriveNativeDesign.GAUGES,design.gauge);
+        Spinner shape=field(right,t("شكل الكروت","Card shape"),DriveNativeDesign.SHAPES,design.shape);
+        Spinner scale=field(right,t("حجم الخط","Text size"),DriveNativeDesign.SCALES,design.scale);
+        Spinner font=field(right,t("الخط","Font"),DriveNativeDesign.FONTS,design.font);
+        scroll.addView(content);chooser=new AlertDialog.Builder(activity).setTitle(t("استوديو التصميم • "+(landscape?"أفقي":"رأسي"),"Design Studio • "+(landscape?"Landscape":"Portrait")))
+            .setView(scroll).setPositiveButton(t("معاينة","Preview"),(d,w)->previewDesign(new DriveNativeDesign(
+            DriveNativeDesign.DISPLAYS[display.getSelectedItemPosition()],DriveNativeDesign.ACCENTS[accent.getSelectedItemPosition()],DriveNativeDesign.WALLS[wall.getSelectedItemPosition()],DriveNativeDesign.GAUGES[gauge.getSelectedItemPosition()],DriveNativeDesign.SHAPES[shape.getSelectedItemPosition()],DriveNativeDesign.SCALES[scale.getSelectedItemPosition()],DriveNativeDesign.FONTS[font.getSelectedItemPosition()],design.tones,design.shapes)))
+            .setNeutralButton(t("استعادة المظهر","Reset style"),(d,w)->previewDesign(DriveNativeDesign.defaults())).setNegativeButton(t("إلغاء","Cancel"),null).create();chooser.show();
+    }
+    private void showCardStyle(){
+        if(!editing||!allowed()||selected==null){Toast.makeText(activity,t("اختار الكارت أولا","Select a card first"),Toast.LENGTH_SHORT).show();return;}
+        DriveNativeLayout.Kind kind=selected;LinearLayout content=new LinearLayout(activity);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),dp(8),dp(12),dp(8));
+        Spinner tone=field(content,t("لون الكارت","Card accent"),DriveNativeDesign.ACCENTS,design.tones.containsKey(kind)?design.tones.get(kind):"theme");
+        Spinner shape=field(content,t("حواف الكارت","Card shape"),DriveNativeDesign.SHAPES,design.shapes.containsKey(kind)?design.shapes.get(kind):"theme");
+        chooser=new AlertDialog.Builder(activity).setTitle(name(kind)).setView(content).setPositiveButton(t("معاينة","Preview"),(d,w)->{
+            if(editing&&allowed()){pushUndo();design=design.card(kind,DriveNativeDesign.ACCENTS[tone.getSelectedItemPosition()],DriveNativeDesign.SHAPES[shape.getSelectedItemPosition()]);render();}
+        }).setNegativeButton(t("إلغاء","Cancel"),null).create();chooser.show();
+    }
     private void addTool(LinearLayout row,String title,Runnable action){Button b=button(title,()->{if(allowed()&&editing)action.run();});b.setMinWidth(0);b.setMinimumWidth(0);b.setTextSize(12);row.addView(b,new LinearLayout.LayoutParams(0,-2,1));}
     private boolean allowed(){
         if(!isShowing()||activity.isFinishing()||activity.isDestroyed())return false;
         if(layoutOnly)return true; // explicitly confirmed, QA design-only; no live driving controls
         return DriveNativeLiveState.editable(guard,isShowing(),System.currentTimeMillis(),heartbeat,speed,speedAt,speedSource);
     }
-    private void cancelEdit(){if(!editing)return;editing=false;layout=saved;selected=null;undo.clear();if(chooser!=null)chooser.dismiss();render();}
-    private void change(DriveNativeLayout next){if(!editing||!allowed()||next==layout)return;if(undo.size()>=20)undo.removeLast();undo.push(layout);layout=next;render();}
+    private void cancelEdit(){if(!editing)return;editing=false;layout=saved;design=savedDesign;selected=null;undo.clear();undoDesign.clear();if(chooser!=null)chooser.dismiss();render();}
+    private void pushUndo(){if(undo.size()>=20){undo.removeLast();undoDesign.removeLast();}undo.push(layout);undoDesign.push(design);}
+    private void change(DriveNativeLayout next){if(!editing||!allowed()||next==layout)return;pushUndo();layout=next;render();}
     private String name(DriveNativeLayout.Kind k){switch(k){case CLOCK:return t("الساعة","Clock");case SPEED:return t("السرعة","Speed");case MAP:return t("الملاحة","Navigation");case MEDIA:return t("الموسيقى","Media");case TRIP:return t("الرحلة","Trip");case OBD:return "RPM / OBD";default:return k.name();}}
     private void library(boolean replace){
         if(!editing||!allowed()||(replace&&selected==null))return;
-        ArrayList<DriveNativeLayout.Kind> items=new ArrayList<>();ArrayList<String> titles=new ArrayList<>();
-        for(DriveNativeLayout.Kind k:DriveNativeLayout.Kind.values()){
-            boolean present=layout.find(k)!=null;
-            if((replace&&k!=selected)||(!replace&&!present)){
-                items.add(k);titles.add(name(k)+(present?t(" • تبديل"," • Swap"):""));
+        DriveNativeLayout.Kind old=selected;
+        ScrollView scroll=new ScrollView(activity);GridLayout list=new GridLayout(activity);list.setColumnCount(2);
+        list.setPadding(dp(8),dp(4),dp(8),dp(4));int count=0;
+        for(DriveNativeLayout.Kind kind:DriveNativeLayout.Kind.values()){
+            boolean present=layout.find(kind)!=null;
+            if(!((replace&&kind!=old)||(!replace&&!present)))continue;
+            count++;
+            LinearLayout tile=new LinearLayout(activity);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);tile.setPadding(dp(6),dp(4),dp(6),dp(4));
+            tile.setBackground(DriveNativeArt.panel(theme,colors,kind,false,activity.getResources().getDisplayMetrics().density));
+            tile.addView(label(name(kind)+(present?t(" • تبديل"," • Swap"):""),13));
+            if(kind==DriveNativeLayout.Kind.SPEED)tile.addView(new DriveNativeArt.Gauge(activity,colors,colors.cardAccent(kind)),new LinearLayout.LayoutParams(-1,0,1));
+            else if(kind==DriveNativeLayout.Kind.CLOCK){
+                TextClock clock=new TextClock(activity);clock.setTextColor(colors.ink);clock.setTextSize(21);clock.setGravity(Gravity.CENTER);tile.addView(clock,new LinearLayout.LayoutParams(-1,0,1));
+            }else{
+                String glyph=kind==DriveNativeLayout.Kind.MEDIA?"⏮  ▶  ⏭":kind==DriveNativeLayout.Kind.MAP?"⌖":kind==DriveNativeLayout.Kind.OBD?"— RPM":"— km";
+                TextView art=label(glyph,kind==DriveNativeLayout.Kind.MAP?30:17);art.setTextColor(colors.cardAccent(kind));tile.addView(art,new LinearLayout.LayoutParams(-1,0,1));
             }
+            tile.setOnClickListener(v->{
+                if(!editing||!allowed())return;if(chooser!=null)chooser.dismiss();
+                DriveNativeLayout next=replace?(layout.find(kind)!=null?layout.swap(old,kind):layout.replace(old,kind)):layout.add(kind);
+                if(next==layout)Toast.makeText(activity,t("لا توجد مساحة كافية","No free space"),Toast.LENGTH_SHORT).show();
+                else{selected=kind;change(next);}
+            });
+            GridLayout.LayoutParams params=new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED),GridLayout.spec(GridLayout.UNDEFINED,1,1f));params.width=0;params.height=dp(104);params.setMargins(dp(4),dp(4),dp(4),dp(4));list.addView(tile,params);
         }
-        if(items.isEmpty()){Toast.makeText(activity,t("كل الويدجت مضافة","All widgets are present"),Toast.LENGTH_SHORT).show();return;}
-        chooser=new AlertDialog.Builder(activity).setTitle(t("مكتبة الويدجت","Widget library")).setItems(titles.toArray(new String[0]),(d,i)->{
-            if(!allowed()||!editing)return;
-            DriveNativeLayout.Kind target=items.get(i);
-            DriveNativeLayout next=replace?(layout.find(target)!=null?layout.swap(selected,target):layout.replace(selected,target)):layout.add(target);
-            if(next==layout)Toast.makeText(activity,t("لا توجد مساحة كافية","No free space"),Toast.LENGTH_SHORT).show();
-            else{selected=items.get(i);change(next);}
-        }).setNegativeButton(t("إلغاء","Cancel"),null).create();chooser.show();
+        if(count==0){Toast.makeText(activity,t("كل الويدجت مضافة","All widgets are present"),Toast.LENGTH_SHORT).show();return;}
+        scroll.addView(list);chooser=new AlertDialog.Builder(activity).setTitle(t("مكتبة الويدجت","Widget library")).setView(scroll).setNegativeButton(t("إلغاء","Cancel"),null).create();chooser.show();
     }
     private void render(){
+        colors=new DriveNativeDesign.Resolved(theme,design,systemDark());
+        root.setBackground(art.background(theme,colors));
+        if(getWindow()!=null){getWindow().setStatusBarColor(colors.background);getWindow().setNavigationBarColor(colors.background);}
+        title.setText(ar?theme.ar:theme.en);
+        styleRootButtons(top);styleRootButtons(tools);styleRootButtons(designActions);styleRootButtons(status);
+        designActions.setVisibility(previewing?View.VISIBLE:View.GONE);
         tools.setVisibility(editing?View.VISIBLE:View.GONE);
         if(mapHost!=null)events.mapHost(null);
         mapHost=null;navSearch=null;navStart=null;navStop=null;
-        grid.removeAllViews();values.clear();play=null;next=null;previous=null;tripManage=null;obdManage=null;
+        grid.removeAllViews();values.clear();speedGauge=null;play=null;next=null;previous=null;tripManage=null;obdManage=null;
         for(DriveNativeLayout.Card c:layout.cards()){
             LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.CENTER);
-            GradientDrawable bg=new GradientDrawable();bg.setColor(0xff162a3b);bg.setCornerRadius(dp(10));bg.setStroke(dp(2),selected==c.kind&&editing?0xfffac56c:0xff31495d);box.setBackground(bg);
+            box.setBackground(DriveNativeArt.panel(theme,colors,c.kind,selected==c.kind&&editing,activity.getResources().getDisplayMetrics().density));
             box.setPadding(dp(3),dp(2),dp(3),dp(2));box.addView(label(name(c.kind),13));
-            if(c.kind==DriveNativeLayout.Kind.CLOCK){TextClock clock=new TextClock(activity);clock.setTextColor(Color.WHITE);clock.setTextSize(20);clock.setGravity(Gravity.CENTER);box.addView(clock);}
+            if(c.kind==DriveNativeLayout.Kind.CLOCK){TextClock clock=new TextClock(activity);clock.setTextColor(colors.ink);clock.setTextSize(20*colors.textScale);clock.setGravity(Gravity.CENTER);box.addView(clock);}
             else {
-                TextView val=label("—",c.kind==DriveNativeLayout.Kind.SPEED||c.kind==DriveNativeLayout.Kind.OBD?22:14);val.setMaxLines(2);box.addView(val);values.put(c.kind,val);
+                TextView val=label("—",c.kind==DriveNativeLayout.Kind.SPEED||c.kind==DriveNativeLayout.Kind.OBD?22:14);val.setMaxLines(2);
+                if(c.kind==DriveNativeLayout.Kind.SPEED){speedGauge=new DriveNativeArt.Gauge(activity,colors,colors.cardAccent(c.kind));box.addView(speedGauge,new LinearLayout.LayoutParams(-1,0,1));}
+                else{box.addView(val);values.put(c.kind,val);}
                 if(c.kind==DriveNativeLayout.Kind.MAP&&!editing&&!layoutOnly){
                     box.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
                     mapHost=new FrameLayout(activity);box.addView(mapHost,new LinearLayout.LayoutParams(-1,0,1));
@@ -170,28 +313,45 @@ final class DriveNativeDashboard extends Dialog {
                     if(c.kind==DriveNativeLayout.Kind.TRIP)tripManage=manage;else obdManage=manage;
                 }
             }
-            if(editing){TextView hint=label("↘",12);box.addView(hint);box.setOnTouchListener(new View.OnTouchListener(){
+            if(editing){box.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);if(c.kind!=DriveNativeLayout.Kind.SPEED)box.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1));TextView hint=label("↘",15);hint.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);hint.setTextColor(colors.cardAccent(c.kind));box.addView(hint,new LinearLayout.LayoutParams(-1,dp(26)));box.setOnTouchListener(new View.OnTouchListener(){
                 float x,y;boolean resize;
+                private void clear(View v){v.setTranslationX(0);v.setTranslationY(0);v.setScaleX(1);v.setScaleY(1);v.setTranslationZ(0);grid.target=null;grid.invalidate();if(v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(false);}
                 public boolean onTouch(View v,MotionEvent e){
                     if(!allowed())return false;
                     switch(e.getActionMasked()){
-                        case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();resize=e.getX()>v.getWidth()*.72f&&e.getY()>v.getHeight()*.65f;v.getParent().requestDisallowInterceptTouchEvent(true);return true;
-                        case MotionEvent.ACTION_MOVE:return true;
+                        case MotionEvent.ACTION_DOWN:grid.target=null;x=e.getRawX();y=e.getRawY();resize=e.getX()>=v.getWidth()-Math.max(dp(34),v.getWidth()*.22f)&&e.getY()>=v.getHeight()-Math.max(dp(34),v.getHeight()*.20f);
+                            v.setPivotX(0);v.setPivotY(0);v.setTranslationZ(dp(12));v.getParent().requestDisallowInterceptTouchEvent(true);return true;
+                        case MotionEvent.ACTION_MOVE:{
+                            float rx=e.getRawX()-x,ry=e.getRawY()-y,cw=grid.getWidth()/12f,ch=grid.getHeight()/12f;
+                            if(resize){rx=Math.max((2-c.w)*cw,Math.min((12-c.x-c.w)*cw,rx));ry=Math.max((2-c.h)*ch,Math.min((12-c.y-c.h)*ch,ry));v.setScaleX(1+rx/Math.max(1,v.getWidth()));v.setScaleY(1+ry/Math.max(1,v.getHeight()));}
+                            else{rx=Math.max(-c.x*cw,Math.min((12-c.x-c.w)*cw,rx));ry=Math.max(-c.y*ch,Math.min((12-c.y-c.h)*ch,ry));v.setTranslationX(rx);v.setTranslationY(ry);}
+                            int dx=Math.round(rx/Math.max(1,cw)),dy=Math.round(ry/Math.max(1,ch));
+                            DriveNativeLayout.Card snap=resize?new DriveNativeLayout.Card(c.kind,c.x,c.y,Math.max(2,c.w+dx),Math.max(2,c.h+dy)):new DriveNativeLayout.Card(c.kind,c.x+dx,c.y+dy,c.w,c.h);
+                            DriveNativeLayout.Card last=grid.target;
+                            if(last==null||last.x!=snap.x||last.y!=snap.y||last.w!=snap.w||last.h!=snap.h){
+                                grid.target=snap;grid.validTarget=(resize?layout.place(snap):layout.moveOrSwap(snap))!=layout;grid.invalidate();
+                            }return true;
+                        }
                         case MotionEvent.ACTION_UP:
+                            DriveNativeLayout.Card proposed=grid.target;clear(v);
                             int dx=Math.round((e.getRawX()-x)*12/Math.max(1,grid.getWidth())),dy=Math.round((e.getRawY()-y)*12/Math.max(1,grid.getHeight()));
                             selected=c.kind;
                             if(dx==0&&dy==0){render();return true;}
-                            DriveNativeLayout.Card target=resize?new DriveNativeLayout.Card(c.kind,c.x,c.y,Math.max(2,c.w+dx),Math.max(2,c.h+dy)):new DriveNativeLayout.Card(c.kind,c.x+dx,c.y+dy,c.w,c.h);
+                            DriveNativeLayout.Card target=proposed!=null?proposed:resize?new DriveNativeLayout.Card(c.kind,c.x,c.y,Math.max(2,c.w+dx),Math.max(2,c.h+dy)):new DriveNativeLayout.Card(c.kind,c.x+dx,c.y+dy,c.w,c.h);
                             DriveNativeLayout n=resize?layout.place(target):layout.moveOrSwap(target);
                             if(n==layout){Toast.makeText(activity,t("المكان غير متاح","Position unavailable"),Toast.LENGTH_SHORT).show();render();}else change(n);return true;
-                        case MotionEvent.ACTION_CANCEL:return true;
+                        case MotionEvent.ACTION_CANCEL:clear(v);return true;
                         default:return true;
                     }
                 }
             });}
+            if(!editing&&c.kind!=DriveNativeLayout.Kind.MAP)box.setOnLongClickListener(v->{
+                if(!allowed()||previewing)return false;editing=true;selected=c.kind;undo.clear();undoDesign.clear();render();return true;
+            });
             grid.addView(box,new ViewGroup.LayoutParams(-1,-1));
         }
         if(mapHost!=null)events.mapHost(mapHost);
+        if(!layoutOnly)events.action("theme-map",theme.id+":"+(colors.dark?"dark":"light"));
         edit.setText(editing?t("إلغاء","Cancel"):t("تعديل","Edit"));refresh();grid.requestLayout();
     }
     void accept(JSONObject data){
@@ -221,15 +381,19 @@ final class DriveNativeDashboard extends Dialog {
     private void refresh(){
         if(root==null)return;long now=System.currentTimeMillis();boolean current=DriveNativeLiveState.fresh(now,heartbeat,2500);
         if(editing&&!allowed()){cancelEdit();return;}
-        edit.setEnabled(allowed());
+        if(previewing&&!allowed()){cancelPreview();return;}
+        if(!allowed()&&chooser!=null&&chooser.isShowing())chooser.dismiss();
+        edit.setEnabled(allowed()&&!previewing);themes.setEnabled(allowed()&&!editing);studio.setEnabled(allowed()&&!editing);
         if(layoutOnly){
-            status.setText(editing?t("اسحب الكارت أو الحافة ↘ ثم احفظ • اختبار فقط","Drag card or corner ↘, then save • QA only")
+            status.setText(previewing?t("معاينة حية • لم تُحفظ","Live preview • not saved"):editing?t("اسحب الكارت أو الحافة ↘ ثم احفظ • اختبار فقط","Drag card or corner ↘, then save • QA only")
                 :t("معاينة تصميم فقط • لا توجد بيانات قيادة حية","Layout preview only • No live driving data"));
             for(DriveNativeLayout.Kind kind:DriveNativeLayout.Kind.values())put(kind,t("معاينة","Preview"));
             return;
         }
-        status.setText(editing?t("اسحب الكارت أو الحافة ↘ ثم احفظ","Drag card or corner ↘, then save"):allowed()?t("متوقف • التعديل متاح","Parked • editing available"):t("التعديل مقفل حتى قراءة توقف حديثة","Editing locked until a fresh parked reading"));
-        put(DriveNativeLayout.Kind.SPEED,current&&DriveNativeLiveState.fresh(now,speedAt,"obd".equals(speedSource)?3500:5000)&&DriveNativeLiveState.number(speed,360)?Math.round(speed)+" km/h · "+speedSource.toUpperCase(Locale.ROOT):"—");
+        status.setText(previewing?t("معاينة حية • التغييرات لم تُحفظ","Live preview • not saved"):editing?t("اسحب الكارت أو الحافة ↘ ثم احفظ","Drag card or corner ↘, then save"):allowed()?t("متوقف • التعديل متاح","Parked • editing available"):t("التعديل مقفل حتى قراءة توقف حديثة","Editing locked until a fresh parked reading"));
+        boolean speedFresh=current&&DriveNativeLiveState.fresh(now,speedAt,"obd".equals(speedSource)?3500:5000)&&DriveNativeLiveState.number(speed,360);
+        boolean rpmFresh=current&&DriveNativeLiveState.fresh(now,rpmAt,5000)&&DriveNativeLiveState.number(rpm,20000);
+        if(speedGauge!=null)speedGauge.data(speedFresh?speed:Double.NaN,rpmFresh?rpm:Double.NaN,speedFresh?speedSource:"");
         put(DriveNativeLayout.Kind.OBD,current&&DriveNativeLiveState.fresh(now,rpmAt,5000)&&DriveNativeLiveState.number(rpm,20000)?Math.round(rpm)+" RPM":"—");
         boolean navigation=current&&DriveNativeLiveState.fresh(now,navAt,2500);
         String guidance=navigation?joinGuidance(navDistance,navInstruction,navTrip):"";
@@ -270,7 +434,15 @@ final class DriveNativeDashboard extends Dialog {
     }
     private void mediaAction(String a){long now=System.currentTimeMillis();if(!layoutOnly&&!editing&&DriveNativeLiveState.fresh(now,heartbeat,2500)&&DriveNativeLiveState.fresh(now,mediaAt,6000)&&!mediaId.isEmpty()&&("next".equals(a)&&canNext||"play".equals(a)&&!playing&&canPlay||"pause".equals(a)&&playing&&canPause||"previous".equals(a)&&canPrevious&&canManage))events.action(a,mediaId);}
     private final class Grid extends ViewGroup{
-        Grid(){super(DriveNativeDashboard.this.activity);}
+        DriveNativeLayout.Card target;boolean validTarget;
+        final android.graphics.Paint guide=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Grid(){super(DriveNativeDashboard.this.activity);setClipChildren(false);}
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas){
+            super.dispatchDraw(canvas);
+            if(!editing||target==null)return;
+            guide.setStyle(android.graphics.Paint.Style.STROKE);guide.setStrokeWidth(dp(2));guide.setColor(validTarget?colors.accent:0xffe65e56);
+            canvas.drawRect(edge(target.x,getWidth()),edge(target.y,getHeight()),edge(target.x+target.w,getWidth()),edge(target.y+target.h,getHeight()),guide);
+        }
         private int edge(int i,int n){return (int)((long)i*n/12);}
         @Override protected void onMeasure(int ws,int hs){int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);setMeasuredDimension(w,h);int g=Math.min(dp(3),Math.min(w,h)/48);for(int i=0;i<getChildCount();i++){DriveNativeLayout.Card c=layout.cards().get(i);getChildAt(i).measure(MeasureSpec.makeMeasureSpec(Math.max(0,edge(c.x+c.w,w)-edge(c.x,w)-2*g),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.max(0,edge(c.y+c.h,h)-edge(c.y,h)-2*g),MeasureSpec.EXACTLY));}}
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){int w=r-l,h=b-t,g=Math.min(dp(3),Math.min(w,h)/48);for(int i=0;i<getChildCount();i++){DriveNativeLayout.Card c=layout.cards().get(i);View v=getChildAt(i);int x=edge(c.x,w)+g,y=edge(c.y,h)+g;v.layout(x,y,x+v.getMeasuredWidth(),y+v.getMeasuredHeight());}}

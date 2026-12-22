@@ -43,7 +43,7 @@ public final class DriveNativePreviewPlugin extends Plugin {
                     public void mapHost(android.widget.FrameLayout host){if(token==generation)setMapHost(host);}
                     public void closed(){if(token==generation){setMapHost(null);dashboard=null;notifyListeners("nativeWidgetClosed",new JSObject());}}
                 });
-                dashboard=next;next.showDashboard();call.resolve();
+                next.initialTheme(call.getString("themeId",""));dashboard=next;next.showDashboard();call.resolve();
             }catch(RuntimeException error){closeDashboard();call.reject("preview-unavailable");}
         });
     }

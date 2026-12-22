@@ -109,8 +109,9 @@ final class DriveNativeLayout {
         for(Card c:cards)out.append(';').append(c.kind.name()).append(',').append(c.x).append(',').append(c.y).append(',').append(c.w).append(',').append(c.h);
         return out.toString();
     }
-    static DriveNativeLayout decode(String raw,boolean landscape){
-        if(raw==null||raw.length()>512)return defaults(landscape);
+    static DriveNativeLayout decode(String raw,boolean landscape){return decode(raw,defaults(landscape));}
+    static DriveNativeLayout decode(String raw,DriveNativeLayout fallback){
+        if(raw==null||raw.length()>512)return fallback;
         try{
             String[] rows=raw.split(";",-1);
             if(!"1".equals(rows[0])||rows.length>Kind.values().length+1)throw new IllegalArgumentException();
@@ -123,7 +124,7 @@ final class DriveNativeLayout {
                 cards.add(c);
             }
             return new DriveNativeLayout(cards);
-        }catch(RuntimeException e){return defaults(landscape);}
+        }catch(RuntimeException e){return fallback;}
     }
     DriveNativeLayout remove(Kind kind) {
         List<Card> next = new ArrayList<>();

@@ -60,6 +60,7 @@ function install(win){
   try{
    const action=await p.addListener('nativeWidgetAction',e=>{
     if(!active||!available())return;
+    if(e?.action==='theme-map'){navigation()?.appearance?.(e.id);return;}
     if(commandAllowed(cache.media,e,Date.now())&&(e.action!=='previous'||doc.body.dataset.drivingSafety!=='active'))
      win.dispatchEvent(new CustomEvent('tabloh-media-transport',{detail:{action:e.action,surface:'drive'}}));
     else if(e?.action==='nav-search'&&navigation()?.state()?.canSearch&&navigation()?.state()?.revision===e.id){

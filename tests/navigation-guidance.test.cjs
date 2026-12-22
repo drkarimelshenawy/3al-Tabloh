@@ -836,6 +836,9 @@ test('Native dashboard uses the existing MapLibre bridge and the same route sess
  assert.ok(a.bridgeCalls.some(x=>x.operation==='layout'&&x.nativeDashboard===true));
  assert.ok(!a.bridgeCalls.some(x=>x.operation==='standalone-preview'));
  assert.equal(owner.state().mapReady,true);
+ assert.equal(owner.appearance('titanium-metal:light'),true);await a.flush();
+ assert.ok(a.bridgeCalls.some(x=>x.operation==='layout'&&x.nativeDashboard&&x.cockpitPalette==='titanium-metal'&&x.dark===false));
+ assert.equal(owner.appearance('fake:dark'),false);
  assert.equal(owner.command('nav-start','stale-revision'),false);
  a.setSafety('active');assert.equal(owner.command('nav-start',state.revision),false);
  a.setSafety('parked');assert.equal(owner.command('nav-start',state.revision),true);

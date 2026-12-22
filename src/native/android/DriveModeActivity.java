@@ -25,6 +25,9 @@ public final class DriveModeActivity extends Activity {
     private int cutoutSide, cutoutDp;
     private LinearLayout root;
     private DriveNativeDashboard standalone;
+    private DriveNativeArt art;
+    private DriveNativeThemeCatalog.Spec theme;
+    private DriveNativeDesign.Resolved palette;
     private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private String t(String arabic,String english) { return ar?arabic:english; }
 
@@ -45,13 +48,14 @@ public final class DriveModeActivity extends Activity {
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        art=new DriveNativeArt(this);loadAppearance();
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG); root.setLayoutDirection(ar?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
+        root.setBackground(art.background(theme,palette)); root.setLayoutDirection(ar?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
         root.setOnApplyWindowInsetsListener((view,insets)->{
             applyInsets(insets); return insets;
         });
         LinearLayout bar=new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=text(t("درايف مود — معاينة تجريبية","Drive Mode — foundation preview"),18,FG);
+        TextView title=text(t("درايف مود — معاينة تجريبية","Drive Mode — foundation preview"),18,palette.ink);
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         Button exit=new Button(this); exit.setText(t("رجوع","Back")); exit.setOnClickListener(v->finish());
         bar.addView(exit,new LinearLayout.LayoutParams(-2,-2));
@@ -71,7 +75,7 @@ public final class DriveModeActivity extends Activity {
         widgets.setEnabled(DriveNativeLiveState.qaLayoutEditor(getPackageName(),true));
         root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
         TextView notice=text(t("للتجربة أثناء التوقف فقط. وظائف القيادة في الوضع الأصلي.",
-                "Parked preview only. Driving functions remain in the original mode."),13,MUTED);
+                "Parked preview only. Driving functions remain in the original mode."),13,palette.muted);
         root.addView(notice,new LinearLayout.LayoutParams(-1,-2));
         root.addView(widgets,new LinearLayout.LayoutParams(-1,-2));
         if(DriveNativeLiveState.qaLayoutEditor(getPackageName(),true)){
@@ -85,9 +89,9 @@ public final class DriveModeActivity extends Activity {
             });
             root.addView(live,new LinearLayout.LayoutParams(-1,-2));
         }
-        GridView grid=new GridView(DriveNativeLayout.decode(getSharedPreferences("drive-native-layout-v1",MODE_PRIVATE)
-            .getString(landscape?"landscape":"portrait",null),landscape));
+        GridView grid=new GridView(readLayout());
         root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        for(int i=0;i<root.getChildCount()-1;i++)updateChromeColors(root.getChildAt(i));
         setContentView(root); applyChrome(); root.requestApplyInsets();
     }
     private void openLayoutEditor(){
@@ -100,14 +104,28 @@ public final class DriveModeActivity extends Activity {
             },true);
         standalone.showDashboard();
     }
+    private void loadAppearance(){
+        android.content.SharedPreferences prefs=getSharedPreferences("drive-native-layout-v1",MODE_PRIVATE);
+        theme=DriveNativeThemeCatalog.get(prefs.getString(DriveNativeDesign.SELECTED,""));
+        palette=new DriveNativeDesign.Resolved(theme,DriveNativeDesign.decode(prefs.getString(DriveNativeDesign.styleKey(theme.id,landscape),null)),
+            (getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
+    }
+    private DriveNativeLayout readLayout(){
+        return DriveNativeLayout.decode(getSharedPreferences("drive-native-layout-v1",MODE_PRIVATE).getString(DriveNativeDesign.layoutKey(theme.id,landscape),null),theme.layout(landscape));
+    }
     private void refreshPreview(){
         if(root==null||isFinishing()||isDestroyed())return;
         int index=root.getChildCount()-1;
         if(index>=0&&root.getChildAt(index) instanceof GridView){
-            root.removeViewAt(index);
-            root.addView(new GridView(DriveNativeLayout.decode(getSharedPreferences("drive-native-layout-v1",MODE_PRIVATE)
-                .getString(landscape?"landscape":"portrait",null),landscape)),new LinearLayout.LayoutParams(-1,0,1));
+            loadAppearance();root.setBackground(art.background(theme,palette));root.removeViewAt(index);
+            for(int i=0;i<root.getChildCount();i++)updateChromeColors(root.getChildAt(i));
+            root.addView(new GridView(readLayout()),new LinearLayout.LayoutParams(-1,0,1));
         }
+    }
+    private void updateChromeColors(View v){
+        if(v instanceof Button){((Button)v).setTextColor(palette.ink);v.setBackground(DriveNativeArt.panel(theme,palette,null,false,getResources().getDisplayMetrics().density));}
+        else if(v instanceof TextView)((TextView)v).setTextColor(palette.ink);
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)updateChromeColors(g.getChildAt(i));}
     }
     @Override protected void onPause(){
         if(standalone!=null&&standalone.isShowing())standalone.dismiss();
@@ -171,14 +189,15 @@ public final class DriveModeActivity extends Activity {
     private View card(DriveNativeLayout.Kind kind) {
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);box.setPadding(dp(6),dp(4),dp(6),dp(4));
-        GradientDrawable bg=new GradientDrawable();bg.setColor(PANEL);bg.setCornerRadius(dp(13));
-        bg.setStroke(dp(1),0xff30465b);box.setBackground(bg);
-        TextView label=text(name(kind),15,FG);label.setGravity(Gravity.CENTER);box.addView(label);
-        if(kind==DriveNativeLayout.Kind.CLOCK) {
-            TextClock clock=new TextClock(this); clock.setTextColor(FG);clock.setTextSize(22);
+        box.setBackground(DriveNativeArt.panel(theme,palette,kind,false,getResources().getDisplayMetrics().density));
+        TextView label=text(name(kind),15,palette.ink);label.setGravity(Gravity.CENTER);box.addView(label);
+        if(kind==DriveNativeLayout.Kind.SPEED){
+            box.addView(new DriveNativeArt.Gauge(this,palette,palette.cardAccent(kind)),new LinearLayout.LayoutParams(-1,0,1));
+        }else if(kind==DriveNativeLayout.Kind.CLOCK) {
+            TextClock clock=new TextClock(this); clock.setTextColor(palette.ink);clock.setTextSize(22);
             clock.setGravity(Gravity.CENTER);box.addView(clock);
         } else {
-            TextView state=text(t("في الوضع الأصلي","In original mode"),12,MUTED);
+            TextView state=text(t("في الوضع الأصلي","In original mode"),12,palette.muted);
             state.setGravity(Gravity.CENTER);box.addView(state);
         }
         return box;

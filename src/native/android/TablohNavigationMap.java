@@ -70,6 +70,8 @@ final class TablohNavigationMap {
         if ("circuit".equals(cockpitRoutePalette)) return lightCockpit ? 0xffaf470c : 0xffff8a24;
         if ("titanium-metal".equals(cockpitRoutePalette)) return lightCockpit ? 0xff654d7d : 0xffe1c3eb;
         if ("silver-light".equals(cockpitRoutePalette)) return lightCockpit ? 0xff2d638d : 0xff91cdf6;
+        if ("crystal".equals(cockpitRoutePalette)) return lightCockpit ? 0xff03587a : 0xff9ee8ff;
+        if ("egyptian-gt".equals(cockpitRoutePalette)) return lightCockpit ? 0xff824b0a : 0xffffcc73;
         return ("offline".equals(mode) ? "night".equals(offlineTheme) : darkOnlineStyle()) ? 0xff42dbfb : 0xff145bc9;
     }
     private int alternativeRouteColor() { return darkOnlineStyle() ? 0xffa3b6ef : 0xff6457a9; }

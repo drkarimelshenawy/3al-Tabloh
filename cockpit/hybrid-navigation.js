@@ -1160,7 +1160,7 @@
   }
   if(root.MutationObserver)new root.MutationObserver(refreshQuick).observe(controls,{subtree:true,attributes:true,attributeFilter:['hidden','disabled']});
   let resizeHandle=null,previewFitPending=false,fullMapVisible=false,publishedVisibility='',latestHeading=null,visibleTurn=null;
-  let nativeDashboard=false;
+  let nativeDashboard=false,nativeTheme=null;
   const mapIsVisible=()=>!!map&&(nativeDashboard||panel.open!==false)&&!mapBox.hidden&&!doc.hidden;
   const vectorVisibility=()=>smallVectorReady||nativeMap?.active()===true;
   function announceMapVisibility(){
@@ -1454,11 +1454,12 @@
     if(nativeDashboard){
      if(disposed||doc.hidden||standby){hide();return}
      // The existing Android renderer is leased to a native widget; DOM geometry is irrelevant.
+     const dark=nativeTheme?nativeTheme.dark:trialTheme()==='dark';
      const data={nativeDashboard:true,compact:false,arabic:!en,geoapifyCredit:route?.provider==='geoapify',
-      showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark:trialTheme()==='dark',cockpitPalette:cockpitPalette(),
+      showBuildings:perspectiveMode==='buildings',onlineStyle:preferredMapStyle,dark,cockpitPalette:nativeTheme?.id||cockpitPalette(),
       tripPackageId:(viewMapPack||displayedTripPack||automaticGovernorate)?.id||'',
       tripPackageProfile:(viewMapPack||displayedTripPack||automaticGovernorate)?.profile||'',
-      mode:!!(viewMapPack||automaticGovernorate)||offlineMode||savedRouteOnly||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':trialTheme()==='dark'?'dark':'light'};
+      mode:!!(viewMapPack||automaticGovernorate)||offlineMode||savedRouteOnly||(root.navigator.onLine===false&&(displayedTripPack||roads?.length))?'offline':dark?'dark':'light'};
      syncPerspective(data.mode==='offline');
      const key=JSON.stringify(data),wasVisible=visible;
      if(key===layoutKey)return;
@@ -3232,8 +3233,15 @@
      if(!nativeMap?.active())return false;
      nativeDashboard=true;nativeMap.surfaceChanged();syncMapVisibility();resizeMap();return true;
     },
+    appearance(value){
+     const [id,mode]=String(value||'').split(':');
+     if(!['obsidian','silver-light','titanium-metal','crystal','egyptian-gt'].includes(id)||!['light','dark'].includes(mode))return false;
+     if(nativeTheme?.id===id&&nativeTheme.dark===(mode==='dark'))return true;
+     nativeTheme={id,dark:mode==='dark'};
+     if(nativeDashboard)nativeMap?.surfaceChanged();return true;
+    },
     end(){
-     if(!nativeDashboard)return;
+     nativeTheme=null;if(!nativeDashboard)return;
      nativeDashboard=false;nativeMap?.surfaceChanged();syncMapVisibility();resizeMap();
     },
     state(){

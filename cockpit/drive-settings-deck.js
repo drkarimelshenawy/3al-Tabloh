@@ -150,7 +150,7 @@ function init(){
    try{
     const plugin=cap.Plugins?.DriveNativePreview||cap.registerPlugin?.('DriveNativePreview');
     if(!plugin?.open||!nativeWidgets)throw Error('unavailable');
-    await nativeWidgets.open(plugin,{language:en?'en':'ar',immersive:fullscreen.value==='full',cutoutSide:Number(side.value),cutoutDp:Number(width.value)});
+    await nativeWidgets.open(plugin,{themeId:root.TablohAppearanceRuntime?.current('drive')?.appearance?.theme||'',language:en?'en':'ar',immersive:fullscreen.value==='full',cutoutSide:Number(side.value),cutoutDp:Number(width.value)});
    }catch{status.textContent=t('تعذّر فتح المعاينة. الوضع الأصلي ما زال متاحًا.','Preview could not open. Original mode remains available.')}
    finally{if(trigger)trigger.disabled=false}
   };
