@@ -74,6 +74,17 @@ public final class DriveModeActivity extends Activity {
                 "Parked preview only. Driving functions remain in the original mode."),13,MUTED);
         root.addView(notice,new LinearLayout.LayoutParams(-1,-2));
         root.addView(widgets,new LinearLayout.LayoutParams(-1,-2));
+        if(DriveNativeLiveState.qaLayoutEditor(getPackageName(),true)){
+            Button live=new Button(this);live.setText(t("فتح القيادة الحية","Open live Drive Mode"));
+            live.setOnClickListener(v->{
+                android.content.Intent target=new android.content.Intent()
+                    .setClassName(getPackageName(),"com.altabloh.app.MainActivity")
+                    .setAction("com.altabloh.app.action.OPEN_DRIVE")
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(target);finish();
+            });
+            root.addView(live,new LinearLayout.LayoutParams(-1,-2));
+        }
         GridView grid=new GridView(DriveNativeLayout.decode(getSharedPreferences("drive-native-layout-v1",MODE_PRIVATE)
             .getString(landscape?"landscape":"portrait",null),landscape));
         root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));

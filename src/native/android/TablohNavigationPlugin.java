@@ -17,6 +17,17 @@ import java.util.Locale;
 @CapacitorPlugin(name="TablohNavigation")
 public class TablohNavigationPlugin extends Plugin {
     private TablohNavigationMap navigationMap;
+    private android.widget.FrameLayout driveHost;
+    private JSObject nativeLayout;
+    private String nativeMode;
+    /** UI-thread only; a single navigation renderer remains owned by this plugin. */
+    void setDriveNativeMapHost(android.widget.FrameLayout host){
+        driveHost=host;
+        if(navigationMap!=null){
+            navigationMap.setDriveHost(host);
+            if(host!=null&&nativeLayout!=null)navigationMap.layout(nativeLayout,nativeMode);
+        }
+    }
     private TextToSpeech voice;
     private final Handler voiceThread = new Handler(Looper.getMainLooper());
     private final AudioAttributes voiceAttributes = new AudioAttributes.Builder()
@@ -243,6 +254,13 @@ public class TablohNavigationPlugin extends Plugin {
                             navigationMap = new TablohNavigationMap(getActivity(), getBridge().getWebView(),
                                 (name, value) -> notifyListeners(name, value));
                         }
+                        if(data.optBoolean("nativeDashboard")){
+                            nativeLayout=data;nativeMode=mode;
+                            navigationMap.setDriveHost(driveHost);
+                        }else{
+                            nativeLayout=null;nativeMode=null;
+                            if(driveHost!=null){call.resolve();return;}
+                        }
                         navigationMap.layout(data, mode);
                         break;
                     case "compactPoint":
@@ -287,6 +305,7 @@ public class TablohNavigationPlugin extends Plugin {
     }
 
     private void disposeMap() {
+        nativeLayout=null;nativeMode=null;
         if (navigationMap != null) {
             navigationMap.destroy();
             navigationMap = null;
@@ -307,7 +326,7 @@ public class TablohNavigationPlugin extends Plugin {
     }
 
     @Override protected void handleOnDestroy() {
-        disposeMap();
+        driveHost=null;disposeMap();
         voiceDestroyed = true;
         ready = false;
         finishVoice(true);

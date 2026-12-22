@@ -139,21 +139,23 @@ function init(){
   const fullscreen=field('عرض المعاينة','Preview display',[['full','ملء الشاشة','Fullscreen'],['bars','شريط النظام','System bars']]);
   const side=field('تعويض فتحة الكاميرا','Camera cutout offset',[['0','تلقائي','Automatic'],['1','يسار','Left'],['2','يمين','Right']]);
   const width=field('عرض التعويض','Offset width',[['32','32 dp','32 dp'],['16','16 dp','16 dp'],['48','48 dp','48 dp'],['64','64 dp','64 dp'],['96','96 dp','96 dp']]);
-  const status=el('p','',t('الويدجت التجريبية؛ التعديل عند التوقف، والملاحة في الوضع الأصلي.','Experimental widgets; edit while parked. Navigation remains in original mode.'));
+  const status=el('p','',t('واجهة Native التجريبية؛ خريطة وملاحة وخدمات مشتركة، والتعديل عند التوقف.','Experimental Native dashboard; shared navigation and services, edit while parked.'));
   status.setAttribute('role','status');options.append(status);
   sections.get('visual').body.append(options);
-  row('visual','فتح Drive Mode Native (تجريبي)','Open Drive Mode Native (experimental)',async trigger=>{
-   if(!safe()||root.TablohCockpitLayout?.canEditBoard?.()!==true){
-    status.textContent=t('توقف أولاً وأنهِ الملاحة أو الرحلة النشطة.','Stop first and end active navigation or trip.');return;
+  const openNativeDashboard=async(trigger)=>{
+   if(!safe()){
+    status.textContent=t('توقف بأمان أولاً.','Park safely first.');return;
    }
-   trigger.disabled=true;
+   if(trigger)trigger.disabled=true;
    try{
     const plugin=cap.Plugins?.DriveNativePreview||cap.registerPlugin?.('DriveNativePreview');
     if(!plugin?.open||!nativeWidgets)throw Error('unavailable');
     await nativeWidgets.open(plugin,{language:en?'en':'ar',immersive:fullscreen.value==='full',cutoutSide:Number(side.value),cutoutDp:Number(width.value)});
    }catch{status.textContent=t('تعذّر فتح المعاينة. الوضع الأصلي ما زال متاحًا.','Preview could not open. Original mode remains available.')}
-   finally{trigger.disabled=false}
-  });
+   finally{if(trigger)trigger.disabled=false}
+  };
+  root.TablohOpenDriveNative=openNativeDashboard;
+  row('visual','فتح Drive Mode Native (تجريبي)','Open Drive Mode Native (experimental)',openNativeDashboard);
  }
  row('vehicle','اختيار المركبة من الجراج','Select Garage vehicle',trigger=>{
   if(!safe()||!(drive?root.TablohCockpitLayout:root.TablohProHomeAppearance)?.canEdit?.())return;

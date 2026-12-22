@@ -86,6 +86,7 @@ final class TablohNavigationMap {
         if (alternativesLayer != null) alternativesLayer.setProperties(lineColor(alternativeRouteColor()));
     }
     private FrameLayout.LayoutParams lastBounds;
+    private FrameLayout driveHost;
     private boolean running;
     private boolean compact;
     private boolean destroyed;
@@ -492,6 +493,17 @@ final class TablohNavigationMap {
         return offlineMapArchive;
     }
 
+    /** Transfer the existing surface, not its renderer or route session, to the native card. */
+    void setDriveHost(FrameLayout host) {
+        if (destroyed || driveHost == host) return;
+        // MapView's TextureView changes windows; suspend it before reparenting and
+        // resume from the retained style and route data once layout is committed.
+        hide();
+        if (frame.getParent() instanceof FrameLayout) ((FrameLayout) frame.getParent()).removeView(frame);
+        driveHost=host;lastBounds=null;
+        FrameLayout parent=host!=null?host:(FrameLayout)activity.findViewById(android.R.id.content);
+        parent.addView(frame,new FrameLayout.LayoutParams(host!=null?-1:0,host!=null?-1:0));
+    }
     void layout(JSObject bounds, String nextMode) {
         offlinePackId = bounds.optString("tripPackageId",TripPackageStore.ID);
         offlinePackProfile = bounds.optString("tripPackageProfile","");
@@ -501,7 +513,7 @@ final class TablohNavigationMap {
         lightCockpit = !bounds.optBoolean("dark");
         mode = nextMode;
         offlineTheme = bounds.optBoolean("dark") ? "night" : "day";
-        compact = bounds.optBoolean("compact");
+        compact = driveHost==null && bounds.optBoolean("compact");
         arabic = bounds.optBoolean("arabic");
         geoapifyCredit = bounds.optBoolean("geoapifyCredit");
         showBuildings = !"offline".equals(nextMode) && bounds.optBoolean("showBuildings");
@@ -519,6 +531,13 @@ final class TablohNavigationMap {
         tools.getChildAt(2).setContentDescription(arabic ? "موقعي" : "My location");
         compass.setContentDescription(arabic ? "اتجاه الخريطة" : "Map orientation");
         updateCredits();
+        if(bounds.optBoolean("nativeDashboard")){
+            if(driveHost==null){hide();return;}
+            updateCardTools(null,1,0,0,0,0);
+            ensureRunningAndStyle();
+            return;
+        }
+        if(driveHost!=null)return; // web layout can never reposition a leased native card
         double width = bounds.optDouble("viewportWidth");
         double scale = web.getWidth() / width;
         if (!Double.isFinite(scale) || scale <= 0) {
@@ -550,6 +569,9 @@ final class TablohNavigationMap {
             frame.setLayoutParams(position);
         }
         updateCardTools(bounds.optJSONArray("cardControls"), scale, left, top, right - left, bottom - top);
+        ensureRunningAndStyle();
+    }
+    private void ensureRunningAndStyle(){
         if (!running) {
             frame.setVisibility(View.VISIBLE);
             view.onStart();

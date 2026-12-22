@@ -184,7 +184,8 @@ async function ui(localPack=null, shared=false,options={}){
  return {audioEvents,finishSpeech:()=>utterance?.onend?.(),bridgeCalls,requestUrls,preferences:places,nativeEvent:(type,value)=>nativeListeners.get(type)?.(value),latest:()=>latest,summary,lines,requests:()=>requests,clearWatches:()=>clearWatches,time:()=>time,session,downloads,
   network:async value=>{root.navigator.onLine=value;root.dispatchEvent({type:value?'online':'offline'});await flush()},
   toggleLiveCard:async()=>{document.dispatchEvent({type:'tabloh-drive-live-card-toggle'});await flush()},
-  navPanel:elements.navigationPanel,
+  navPanel:elements.navigationPanel,nativeDashboard:cell.TablohDriveNativeNavigation,
+  flush, setSafety:value=>{document.body.dataset.drivingSafety=value},
   acquireCount:()=>acquired,setPermissionPending:value=>{requestingPermission=value},hasLocationDeadline:()=>timers.has(12000),
   sharedFix:async p=>{time+=1000;root.dispatchEvent({type:'tabloh-gps-fix',detail:{phase:'located',fix:{lat:p[1],lon:p[0],accuracy:4,timestamp:time}}});await flush()},
 
@@ -824,4 +825,36 @@ test('Geoapify route on the actual native navigation entry receives attribution 
  await a.press('Start guidance');
  await a.fix(point(1));
  assert.equal(a.latest().phase,'guidance');assert.equal(a.latest().provider,'geoapify');assert.equal(a.requests(),1);
+});
+
+test('Native dashboard uses the existing MapLibre bridge and the same route session across entry and exit',async()=>{
+ const a=await ui(null,false,{renderer:true,routing:{osrmBase:'https://qa-routing.example.test'}});
+ await a.openFromCard();a.choose(coords.at(-1));await a.press('Preview route');await a.fix(point(0));
+ const owner=a.nativeDashboard;assert.ok(owner);
+ let state=owner.state();assert.equal(state.phase,'preview');assert.equal(state.canStart,true);
+ assert.equal(owner.begin(),true);await a.flush();
+ assert.ok(a.bridgeCalls.some(x=>x.operation==='layout'&&x.nativeDashboard===true));
+ assert.ok(!a.bridgeCalls.some(x=>x.operation==='standalone-preview'));
+ assert.equal(owner.state().mapReady,true);
+ assert.equal(owner.command('nav-start','stale-revision'),false);
+ a.setSafety('active');assert.equal(owner.command('nav-start',state.revision),false);
+ a.setSafety('parked');assert.equal(owner.command('nav-start',state.revision),true);
+ state=owner.state();assert.equal(state.phase,'guidance');assert.equal(state.canStop,true);
+ const count=a.requests();await a.fix(point(1));
+ assert.match(owner.state().instruction,/Turn left/);
+ assert.equal(a.requests(),count);
+ owner.end();await a.flush();
+ assert.equal(owner.state().mapReady,false);
+ assert.equal(owner.state().phase,'guidance');assert.equal(a.session.size,1);
+ assert.ok(a.bridgeCalls.some(x=>x.operation==='layout'&&!x.nativeDashboard));
+ assert.equal(owner.begin(),true);
+ assert.equal(owner.command('nav-stop',owner.state().revision),true);await a.flush();
+ assert.equal(owner.state().phase,'preview');assert.equal(a.session.size,0);
+});
+test('Native dashboard does not start a second map renderer or online request without consent',async()=>{
+ const a=await ui(null,false,{renderer:true,preferences:new Map()});
+ assert.equal(a.nativeDashboard.begin(),false);
+ assert.equal(a.nativeDashboard.state().mapReady,false);
+ assert.equal(a.bridgeCalls.filter(x=>x.operation==='layout').length,0);
+ assert.equal(a.requests(),0);
 });

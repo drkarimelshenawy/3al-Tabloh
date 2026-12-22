@@ -12,6 +12,17 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public final class DriveNativePreviewPlugin extends Plugin {
     private DriveNativeDashboard dashboard;
     private long generation;
+    private void setMapHost(android.widget.FrameLayout host){
+        com.getcapacitor.PluginHandle handle=getBridge().getPlugin("TablohNavigation");
+        if(handle!=null&&handle.getInstance() instanceof TablohNavigationPlugin){
+            TablohNavigationPlugin navigation=(TablohNavigationPlugin)handle.getInstance();
+            try{navigation.setDriveNativeMapHost(host);}
+            catch(RuntimeException unavailable){
+                android.util.Log.w("DriveNativePreview","Map surface transfer unavailable",unavailable);
+                try{navigation.setDriveNativeMapHost(null);}catch(RuntimeException ignored){}
+            }
+        }
+    }
     private boolean isDrive(){
         try{
             Uri url=Uri.parse(getBridge().getWebView().getUrl());
@@ -29,7 +40,8 @@ public final class DriveNativePreviewPlugin extends Plugin {
                     Boolean.TRUE.equals(call.getBoolean("immersive",true)),DriveNativeDisplayPolicy.side(call.getInt("cutoutSide",0)),
                     DriveNativeDisplayPolicy.manualDp(call.getInt("cutoutDp",32)),new DriveNativeDashboard.Events(){
                     public void action(String action,String id){if(isDrive()){JSObject e=new JSObject();e.put("action",action);e.put("id",id);notifyListeners("nativeWidgetAction",e);}}
-                    public void closed(){if(token==generation){dashboard=null;notifyListeners("nativeWidgetClosed",new JSObject());}}
+                    public void mapHost(android.widget.FrameLayout host){if(token==generation)setMapHost(host);}
+                    public void closed(){if(token==generation){setMapHost(null);dashboard=null;notifyListeners("nativeWidgetClosed",new JSObject());}}
                 });
                 dashboard=next;next.showDashboard();call.resolve();
             }catch(RuntimeException error){closeDashboard();call.reject("preview-unavailable");}

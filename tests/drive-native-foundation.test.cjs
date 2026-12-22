@@ -32,7 +32,10 @@ test('check fails on missing or drifted generated files',t=>{
 test('preview entry is restricted to Android Drive with the existing parked guard',()=>{
  const js=fs.readFileSync(path.join(__dirname,'../cockpit/drive-settings-deck.js'),'utf8');
  assert.match(js,/if\(drive&&cap\?\.getPlatform\?\.\(\)==='android'&&cap\.isPluginAvailable\?\.\('DriveNativePreview'\)\)/);
- assert.match(js,/TablohCockpitLayout\?\.canEditBoard\?\.\(\)!==true/);
+ const adapter=fs.readFileSync(path.join(__dirname,'../cockpit/drive-native-live.js'),'utf8');
+ assert.match(adapter,/const openAllowed=\(\)=>guard\(\)\|\|parked\(\)/);
+ assert.match(adapter,/TablohCockpitLayout\?\.canEditBoard\?\.\(\)===true/);
+ assert.match(adapter,/cache.speed\?\.value===0&&fresh/);
  const plugin=fs.readFileSync(path.join(__dirname,'../src/native/android/DriveNativePreviewPlugin.java'),'utf8');
  assert.match(plugin,/getQueryParameter\("mode"\)/);assert.match(plugin,/new DriveNativeDashboard/);
 });
