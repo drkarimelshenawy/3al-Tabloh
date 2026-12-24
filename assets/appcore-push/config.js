@@ -1,2 +1,0 @@
-// Public Firebase configuration; no private credentials.
-self.APPCORE_WEB_PUSH = {"firebase":{"apiKey":"AIzaSyBWiaz4dP6aaJFlFxD7mj3J3CPaFaYJyM0","authDomain":"appcore-2026.firebaseapp.com","projectId":"appcore-2026","storageBucket":"appcore-2026.firebasestorage.app","messagingSenderId":"316863421809","appId":"1:316863421809:web:a202bfa2f3c2d36d4f2ad0","measurementId":"G-6VGR8KB5PE"},"vapidKey":"BMFZ7YchkG-W6xoiAkNJAYWyodAN7YWjvaze3hvroQa_Z0CyF_CweGMJJ-bdRDSfhhkjOrJHJ7ciS4iY5BvhMRo"};

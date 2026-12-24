@@ -1,7 +1,0 @@
-# Phase 08 — Cockpit system-health status
-
-A collapsed, bilingual status disclosure in the existing GPS panel reads the real cockpit `tabloh-gps-fix` and `tabloh-obd-readings` producers. It reports three channels only: the location watch, OBD adapter connection (not vehicle health), and an offline device hint. Browser online status is not proof of Internet reachability. A missing or stale fix is never treated as healthy. An adapter that has not connected on this screen starts as unverified, not faulty.
-
-The view never starts a second GPS watch, connects to an adapter, requests permission, checks a remote endpoint, or saves a location, PID or identifier. Display updates stop when hidden, observations reset on leaving the page, and one expiry timer at most runs only while expanded in the foreground. Both modules are explicitly included in web/Android web assets and the offline cache.
-
-The supplied MyCar Pro reference was inspected statically in the earlier checkpoint. The presence of its road-monitor page and OBD assets was not used as evidence of its diagnostic behavior, and no code or asset was copied. This implementation uses only the actual application producers. Remaining: Android GPS/OBD hardware validation, remaining System Health adapters (permissions, storage, power, Bluetooth), system-wide UI, and separately approved recovery behavior. No signed build or APK was made for this change.

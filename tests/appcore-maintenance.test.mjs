@@ -1,7 +1,0 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {maintenanceMessage,renderMaintenance} from '../assets/appcore-maintenance.mjs';
-function fakeDoc(){let notice=null;const app={before:n=>{notice=n}};const doc={documentElement:{lang:'en'},getElementById:id=>id==='app'?app:id==='appcore-maintenance-notice'?notice:null,createElement:()=>({textContent:'',setAttribute(k,v){this[k]=v},remove(){notice=null}})};return {doc,app,notice:()=>notice}}
-test('maintenance only accepts a true validated flag',()=>{for(const value of [null,{}, {maintenance:false},{maintenance:'true'}])assert.equal(maintenanceMessage(value,'en'),'');assert.match(maintenanceMessage({maintenance:true},'en'),/local vehicle records/)});
-test('nonmodal notice preserves app and uses localized plain text',()=>{const d=fakeDoc();assert.equal(renderMaintenance(d.doc,{maintenance:true}),true);assert.equal(d.doc.getElementById('app'),d.app);assert.equal(d.notice().role,'status');assert.match(d.notice().textContent,/offline/);const old=d.notice();d.doc.documentElement.lang='ar';renderMaintenance(d.doc,{maintenance:true});assert.equal(d.notice(),old);assert.match(d.notice().textContent,/بيانات مركباتك/)});
-test('maintenance off or expired defaults removes notice without touching app',()=>{const d=fakeDoc();renderMaintenance(d.doc,{maintenance:true});assert.equal(renderMaintenance(d.doc,{maintenance:false}),false);assert.equal(d.notice(),null);assert.equal(d.doc.getElementById('app'),d.app)});

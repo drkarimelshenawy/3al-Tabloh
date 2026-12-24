@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">
-<defs><linearGradient id="ice" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#24B9FD"/><stop offset=".51" stop-color="#B4F8FF"/><stop offset="1" stop-color="#658EE9"/></linearGradient></defs>
-<g stroke="#91DFFE" stroke-width="1.2" fill="url(#ice)" fill-opacity=".32">
-<path d="M0 0H303L72 291 0 229Z"/><path d="M72 291 325 88 468 363Z"/><path d="M325 88 303 0H516L468 363Z" fill-opacity=".15"/>
-<path d="M468 363 691 102 843 398Z"/><path d="M691 102 904 0 843 398Z"/><path d="M843 398 1000 96V400Z"/>
-<path d="M0 400 72 291 232 400M843 398 1000 0H904Z" fill-opacity=".7"/>
-</g>
-</svg>

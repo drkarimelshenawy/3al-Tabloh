@@ -1,6 +1,0 @@
-# 3al-Tabloh app account and Drive
-The onboarding and signed-out settings flows describe signing into a 3al-Tabloh account with Google, explain how name and email support that account, and link to privacy. Local use remains available without an account. Drive access is a separate optional grant, not an account registration trigger.
-
-An explicit successful Google sign-in initiates support account reporting using the same short-lived credential. Android uses the existing native bridge and Play Integrity App Check; Web uses Google Identity Services, matches the active button click and response state, and uses the existing origin-bound App Check. A stale page, cancelled login, old linked session, unverified email or Drive grant does not submit account details. Network failures do not block local sign-in or Drive. Existing device registration and notification settings are unchanged.
-
-Clients use the existing AppCore endpoint with version and registrationAction: app-account-sign-in. This requires an approved AppCore gateway and its trusted app-account-sign-in flag; the client has no legacy consent fallback. Deploy nothing until native and Web sign-in have been verified with test accounts in an approved environment. This change does not publish the PWA, modify its production version or build/sign an APK.

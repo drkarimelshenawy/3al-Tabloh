@@ -1,5 +1,0 @@
-# Pro Max data — trip statistics evidence coverage
-
-Base 97dc85017ada42db777550ab68cf0282634a2181. The active statistics dialog previously validated average-speed inputs more strictly than distance and duration totals. It now uses the existing finishedTripSummary evidence gate for scoped totals, excludes disabled statistics, invalid windows, implausible paired speed and missing GPS distance evidence, and reports independent distance and duration coverage counts. Missing measurements are rendered unavailable rather than zero. Legacy callers without options retain their established result contract. No new trip storage, routes, sensor polling or background task. Recorded duration is not continuous motion. Historical records lacking sufficient evidence remain counted as trips, but not as measured distance/time. Actual device history and UI acceptance remain open.
-
-Isolated V8 execution: 5 test callbacks, 27 assertions. Existing focused and broad Node CI scheduled. Cache revision 311 branch-local. No merge or signed build.

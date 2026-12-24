@@ -1,8 +1,0 @@
-.auto-nav:has(.parked-video-entry){position:relative;isolation:isolate}
-.auto-nav .parked-video-entry:not([hidden]){position:absolute;z-index:1100;inset-inline-end:.45rem;inset-block-start:.45rem;max-width:calc(100% - .9rem)}
-.auto-nav .parked-video-panel:not([hidden]){position:absolute;z-index:1110;inset:0;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);align-content:start;gap:.35rem;overflow:auto;padding:.6rem;border-radius:inherit;background:#081722;color:#f5ebd9;text-align:start}
-.auto-nav .parked-video-panel h2{display:block;margin:0;font-size:1rem}
-.auto-nav .parked-video-actions{display:flex;flex-wrap:wrap;gap:.4rem}
-.auto-nav .parked-video-status{min-width:0;overflow-wrap:anywhere;font-size:.82rem;color:#d3deea}
-.auto-nav .parked-video-panel video{display:block;inline-size:100%;max-block-size:100%;block-size:100%;min-block-size:0;background:#000;object-fit:contain}
-.auto-nav .parked-video-entry[hidden],.auto-nav .parked-video-panel[hidden],.auto-nav .parked-video-panel video[hidden]{display:none!important}

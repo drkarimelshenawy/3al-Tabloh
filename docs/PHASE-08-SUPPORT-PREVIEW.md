@@ -1,7 +1,0 @@
-# Phase 08 — System Health support preview, section 60
-
-The opt-in support-report preparation helper formats a bounded snapshot of the current System Health GPS status, OBD adapter connection status, and offline device hint. It extends System Health's data contract; the existing OBD inspection and connection report owners remain unchanged. No monitoring runs when the helper is called. The same snapshot formats deterministically in Arabic and English.
-
-The report flattens an allowlist of known state/reason pairs, ignores extraneous fields, treats duplicates as unverified, labels stale observations, and refuses to manufacture a report when no current observation exists. `all-observed` means the three channels had reportable states; it is not a positive vehicle-health diagnosis. This does not include raw locations, routes, VIN/device/vehicle/account IDs, timestamps, transport endpoints, URLs, logs, recordings or financial data.
-
-No copy, export, share, upload, persistence, background collection or production UI is implemented here. The existing optional Driving Safety Mode's inactive state does not prove the vehicle is parked, and a zero-speed observation could be a traffic stop. This helper is deliberately not included in the published app assets until a verified parked flow, explicit local preview and safety acceptance are available. Device capabilities and remaining report fields are not inferred. No MyCar Pro code/assets were copied or used as proof of runtime behavior.

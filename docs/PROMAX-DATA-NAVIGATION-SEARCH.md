@@ -1,5 +1,0 @@
-# Pro Max data — offline road and POI search
-
-Base 8d0f393f6787a1edd879ebd2d71109c8cd407089. Reuses existing Photon and installed road-name data. Local search ranks exact bilingual names, fused spellings, reordered tokens, known aliases, conservative Arabic typo candidates and partial final tokens; numeric tokens must match exactly. Results are bounded, use original coordinates, and local distance only breaks rank ties. Explicit provider OSM tags supply category terms for online ranking; no inferred POI type or house number. No new provider, consent, external GPS transmission, POI database, engine or regional coverage. Pharmacy fixtures are synthetic, not verified real businesses.
-
-Isolated V8: 14 test callbacks, 59 assertions from new and existing search fixtures; 4 URL/native HTTP/timeout/cancellation tests omitted in this environment. Full Node, browser, live provider, and Android acceptance remain open. Cache revision 313 branch-local. CI intentionally skipped given reported Actions quota exhaustion.

@@ -1,7 +1,0 @@
-# Pro Max data — stationary fuel sample breakdown
-
-Base cb8488861bcd51ba4eb0b068a9f82bdedc016c50. The existing opt-in OBD fuel collector now accumulates fuel and time separately for accepted intervals with zero integrated distance (both sampled speed endpoints zero). The result is displayed in the existing saved-trip detail along with classification coverage, average litres/hour and optional zero-speed sample cost. No new transport, polling, background activity or ECU command. It does not prove continuous standstill or engine RPM, infer gas/EV consumption, or extrapolate to the whole trip.
-
-Schema 1 remains compatible: optional stationary breakdown records only newly classified intervals; old aggregates without it remain valid and unknown. Invalid breakdowns, cross-vehicle scope and duplicate/overlapping intervals remain rejected or excluded. No migration or overwrite of old trip data. Cache revision 312 branch-local.
-
-Validation: 7 synchronous callbacks (47 assertions) from new and original streaming-fuel tests executed against the actual proposed source in isolated V8 with assertion adapter. Not a full Node/browser/Android run. Previous trip coverage CI did not produce accessible logs; GitHub Actions budget appears exhausted, so this commit intentionally skips automatic CI. Full regression, packaged UI, and real vehicle acceptance remain pending.

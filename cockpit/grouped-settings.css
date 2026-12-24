@@ -1,9 +1,0 @@
-#driveLauncherPanel .cockpit-settings-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:0 10px}
-#driveLauncherPanel .cockpit-settings-group{min-inline-size:0;border:1px solid var(--cm-line,#3c526a);border-radius:12px;background:var(--cm-sheet,#0a1826);padding:9px}
-#driveLauncherPanel .cockpit-settings-group[hidden]{display:none!important}
-#driveLauncherPanel .cockpit-settings-group h3{font-size:.94rem;color:var(--cm-accent,#e4c58e);line-height:1.22;margin:0 0 6px}
-#driveLauncherPanel .cockpit-settings-controls{display:grid;gap:4px}
-#driveLauncherPanel .cockpit-settings-controls button{min-block-size:44px;max-inline-size:100%;margin:0;text-align:start;white-space:normal}
-#driveLauncherPanel .cockpit-settings-controls .settings-actions{display:grid;gap:4px;margin:0}
-#driveLauncherPanel .cockpit-settings-controls [data-drive-status]{margin:0}
-@media(max-width:560px) and (orientation:portrait){#driveLauncherPanel .cockpit-settings-groups{grid-template-columns:minmax(0,1fr)}}

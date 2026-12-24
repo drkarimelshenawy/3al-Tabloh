@@ -1,3 +1,0 @@
-[data-managed-section][hidden],[data-managed-group][hidden],[data-managed-beta][hidden]{display:none!important}
-[data-managed-section][aria-disabled="true"]{opacity:.6;cursor:not-allowed}
-.managed-section-off .panel{margin:12px auto;width:min(100% - 28px,640px);padding:clamp(16px,4vw,28px)}

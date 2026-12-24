@@ -1,5 +1,0 @@
-# Pilot extension: automatic foreground sync and recorded reports
-- Auto sync is OFF by default and requires consent for one specific vehicle. Every five minutes while main app is visible/online, it sends a summary only for that vehicle. No silent sharing of newly selected vehicles. Disabling stops future scheduled sends; revoke deletes server state. In-flight requests may already have reached server.
-- Manual trip journal totals use original validation/summary; native trip records are not included. OBD reads original vehicle-scoped saved inspection history, never live ECU access; codes are labelled as saved and partial/unread modes are explicit. No route coordinates or notes sent.
-- Optional alert notifications trigger on changed positive urgent count, at most one per hour, after a sync. No scheduled calendar delivery when the app is closed. Server outbox respects link removal and opt-out. No paid provider.
-- Native still requires an approved HTTPS endpoint and build configuration. Telegram token, deployed host, Mini App, live E2E, account-wide sync, maintenance/fuel writes remain pending. These changes have not been run on a device.

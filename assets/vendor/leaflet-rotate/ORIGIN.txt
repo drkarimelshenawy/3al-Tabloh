@@ -1,6 +1,0 @@
-@tomickigrzegorz/leaflet-rotate 0.3.0 — MIT, see LICENSE.
-Original: https://github.com/tomickigrzegorz/leaflet-rotate
-Package: https://registry.npmjs.org/@tomickigrzegorz/leaflet-rotate/-/leaflet-rotate-0.3.0.tgz
-SHA512 SRI: sha512-Ii3oWbzSxwX1rVBZ4XZw1R3Pc51EP8rvQV+y0f708sw+3SvJYIpIoc2IwIiYMwXXm++1LbARC0W8BIxco0EGgg==
-Local leaflet-rotate.js: upstream dist/leaflet-rotate.umd.min.js for Leaflet >=1.9 <2.
-Local compatibility patch: Canvas onAdd in Leaflet 1.9 may omit the map argument; fall back to the renderer’s attached map.
