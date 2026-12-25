@@ -1,115 +1,102 @@
 {
-  "checkpoint": "1020420",
-  "archive": "3al-Tabloh-modular-1020420-source.zip",
-  "bytes": 39303684,
-  "sha256": "d9adfc886056ee8bfb1778d1943014e19669963a16b7523772f2856d71b63236",
+  "format": "split-zip-v1",
+  "source_checkpoint": "1020421-next-approved-home-footer (candidate for next release, not built)",
+  "archive": "3al-Tabloh-next-approved-public-source.zip",
+  "bytes": 18274815,
+  "sha256": "f19753fdc93d96e308b23eec0c8aa07cdb1832b08d0f8d1d280c4969750aaef0",
+  "files": 1928,
   "parts": [
     {
-      "file": "checkpoint.part-00",
-      "bytes": 2097152,
-      "sha256": "f7832b34cf79a4023734f5cec78c8aa64aefa877b74475cce88c8d24794737a2"
+      "name": "source.zip.part-001",
+      "bytes": 1048576,
+      "sha256": "f7bcf873fa2be88991869ace80de9302c0b149fa7cbbfb91ba9bb8376f024f2f"
     },
     {
-      "file": "checkpoint.part-01",
-      "bytes": 2097152,
-      "sha256": "6b1d7c28b7951338712f948151e3e7445116b26d447d914e1ab5c2fc1efaa042"
+      "name": "source.zip.part-002",
+      "bytes": 1048576,
+      "sha256": "8c7226e383c2ec9e9912d366dccb69cabf2a3e41a5e2f06c66fc7952787f4eae"
     },
     {
-      "file": "checkpoint.part-02",
-      "bytes": 2097152,
-      "sha256": "717ab474e4be1fff267813430a9d93e976e105ef9042bfe34c38405c1019734f"
+      "name": "source.zip.part-003",
+      "bytes": 1048576,
+      "sha256": "aaaad9c4752d800aef5f2d675a07296c659fe3ee31036d6c083680ad656d0dbe"
     },
     {
-      "file": "checkpoint.part-03",
-      "bytes": 2097152,
-      "sha256": "668602825695c3d070d36f2e4fd83115622dd2ef00cfe4041633293167dded10"
+      "name": "source.zip.part-004",
+      "bytes": 1048576,
+      "sha256": "07d672fe5ee0de2f761f603d56b137feb8ba904b54e0f491c25a0bbb68cf9b3c"
     },
     {
-      "file": "checkpoint.part-04",
-      "bytes": 2097152,
-      "sha256": "315778eed8aee576b0b8ad36f7d0709b5fd58e56e8e46449cfd44071c3017edf"
+      "name": "source.zip.part-005",
+      "bytes": 1048576,
+      "sha256": "fd64b19dcfb38eedbaa93657f5f7e2431fe9de0eaddbba7fcc0703fc9d9c10f9"
     },
     {
-      "file": "checkpoint.part-05",
-      "bytes": 2097152,
-      "sha256": "0dc19c2381e8f5fb1539ee318811fa10f0317992d2b6861f5874e7e3d88d858d"
+      "name": "source.zip.part-006",
+      "bytes": 1048576,
+      "sha256": "9666b094d5a15846fc8682a69decbc1fb36cba4a6fddce277c6212a7dd0c9e21"
     },
     {
-      "file": "checkpoint.part-06",
-      "bytes": 2097152,
-      "sha256": "8eebfff0681b96da6cd0b6a7628de0674294fc7e6beab2353d645b4aa8044b10"
+      "name": "source.zip.part-007",
+      "bytes": 1048576,
+      "sha256": "4a014b7316f6233f811d982ae1eb713d2aa6636f01b772ac8fd48003524173ce"
     },
     {
-      "file": "checkpoint.part-07",
-      "bytes": 2097152,
-      "sha256": "c792394b55ea8dc46ab4f938130e1baa59a66f96d98dde93cca7df01edd9a78e"
+      "name": "source.zip.part-008",
+      "bytes": 1048576,
+      "sha256": "9251cebeb894720a037661ab77eb75c5307610ac0eb2b68b58653da3629c51f5"
     },
     {
-      "file": "checkpoint.part-08",
-      "bytes": 2097152,
-      "sha256": "010a94c26b335a5c7553d70da1d0a2fc122ab7721d97d6938f27cfef69e5181c"
+      "name": "source.zip.part-009",
+      "bytes": 1048576,
+      "sha256": "ca74997897018ccfac5bf8a34659e8f2e919cf084141953b7bd2850112ef50dc"
     },
     {
-      "file": "checkpoint.part-09",
-      "bytes": 2097152,
-      "sha256": "d7de0d65e620e70c70539f39a627c1b864caf2daaa1fa4f60efc9ff3946ea13b"
+      "name": "source.zip.part-010",
+      "bytes": 1048576,
+      "sha256": "173c2498aaaecbd3800f058ea2ab07e2863439ac08ec17152501fadb950d0a7e"
     },
     {
-      "file": "checkpoint.part-10",
-      "bytes": 2097152,
-      "sha256": "388c7387acde1576ba036ba41ac88cf1ddcc89c803fef26cca365c513a65e3ae"
+      "name": "source.zip.part-011",
+      "bytes": 1048576,
+      "sha256": "0affcd3a8a31a5eee74c092c98d1de9ef099d1e5972fc3bf5fbcca6dd9497bea"
     },
     {
-      "file": "checkpoint.part-11",
-      "bytes": 2097152,
-      "sha256": "0a19d1076f915bce78230ad3cf14848843e76cb0a2b73743a0f35cccc3000eaa"
+      "name": "source.zip.part-012",
+      "bytes": 1048576,
+      "sha256": "44e2f142ad68bce4649b4d39d6f69dc5a8ff6c9eb91f041bdb095000c5c580a0"
     },
     {
-      "file": "checkpoint.part-12",
-      "bytes": 2097152,
-      "sha256": "cb2f65dc28a33b58efa3fdef1771604c56b1dd188d41ee67d6c361717431db84"
+      "name": "source.zip.part-013",
+      "bytes": 1048576,
+      "sha256": "3688acbac88a97c7bc35b48a9f80f4608c1dc3b632570b4a8555ed3f9d304684"
     },
     {
-      "file": "checkpoint.part-13",
-      "bytes": 2097152,
-      "sha256": "d26263997d4509db375f1e7acbd76fd53c85259792bc13fea15c676f7e578a60"
+      "name": "source.zip.part-014",
+      "bytes": 1048576,
+      "sha256": "936a536655c72c882c1200180f6555cc2f229178dc3730340c5abc9437a8f3bf"
     },
     {
-      "file": "checkpoint.part-14",
-      "bytes": 2097152,
-      "sha256": "cefddf7dc0b8f643c7fb85d40d9eb15ab961ec81df2cad78a3cc86f07cbe79b0"
+      "name": "source.zip.part-015",
+      "bytes": 1048576,
+      "sha256": "7a261189d0f8e334b179b2429b0c6acf0f62c9c0f2f738f7619abb77fecad924"
     },
     {
-      "file": "checkpoint.part-15",
-      "bytes": 2097152,
-      "sha256": "f5952f4701c6c15a7d524545234afe8c9edcd5d7449b15b442fd70d29aa6a601"
+      "name": "source.zip.part-016",
+      "bytes": 1048576,
+      "sha256": "a239a44443d3e94aa5594cfa7d37c29ad450b4a10721baa7078e1bc07f943dd1"
     },
     {
-      "file": "checkpoint.part-16",
-      "bytes": 2097152,
-      "sha256": "ab1ae14419e9f1e4263bf08fc799f30ba21d3bbb5c7906cb130b232d454c67f4"
+      "name": "source.zip.part-017",
+      "bytes": 1048576,
+      "sha256": "47e02b3cf1d6fa25aa689fbfeec10bf854aa76417c7b2b6ab9c6749e397eca95"
     },
     {
-      "file": "checkpoint.part-17",
-      "bytes": 2097152,
-      "sha256": "d5bcccc38fca044be2e592c4dfe3c74af3e05e8990c257423d0090a86ad6f128"
-    },
-    {
-      "file": "checkpoint.part-18",
-      "bytes": 1554948,
-      "sha256": "d72dce53bef80a66440553a95b02fa50a6b325522cb720bcbace90a359544c55"
+      "name": "source.zip.part-018",
+      "bytes": 449023,
+      "sha256": "5ce31ec4ca51f1ba7d95e1db1ebf358724e5ef7fc4e46d14585b0b1bfcc6bc78"
     }
   ],
-  "build": {
-    "core_bytes": 25903069,
-    "smart_bytes": 4162800,
-    "ocr_bytes": 4245260,
-    "navigation": {
-      "armeabi-v7a": 17463115,
-      "arm64-v8a": 22112071,
-      "x86": 22546235,
-      "x86_64": 22484801
-    }
-  },
-  "status": "local QA; physical Android install pending; not deployed"
+  "excluded": "Private Firebase config, evidence/logs, signing materials, build/temporary outputs and credentials; complete unredacted source retained privately.",
+  "test_result": "313/320 source tests passed: same seven baseline failures; no new failures. No new APK built."
 }
