@@ -34,7 +34,10 @@ def verify(p,split=None,abi=None):
  with zipfile.ZipFile(p) as z:
   assert z.testzip() is None
   libs={n.split('/')[1] for n in z.namelist() if n.startswith('lib/') and n.endswith('.so')}
-  if abi:assert libs=={abi},(split,abi,libs)
+  if abi:
+   assert libs=={abi},(split,abi,libs)
+   assert all(f.compress_type==zipfile.ZIP_DEFLATED for f in z.infolist() if f.filename.startswith('lib/') and f.filename.endswith('.so')), 'Uncompressed native libraries in direct-download navigation APK'
+   assert p.stat().st_size<=25*1024*1024, ('Navigation exceeds Cloudflare Pages file limit',abi,p.stat().st_size)
   else:assert not libs,(split,libs)
  print('Verified',p.name,split or 'base',abi or '',p.stat().st_size,digest(p))
 def sign(source,dest,abi=None):
@@ -71,6 +74,7 @@ with zipfile.ZipFile(apks) as z,tempfile.TemporaryDirectory() as td:
  apk=out/f'3al-Tabloh-{version}.apk';sign(base,apk);verify(apk)
  manifest=cmd(buildtools/'aapt','dump','xmltree',apk,'AndroidManifest.xml',capture=True)
  assert not re.search(r'isSplitRequired[^\n]*0xffffffff',manifest),'base requires split installation'
+ assert not re.search(r'android:extractNativeLibs[^\n]*\(type 0x12\)0x0(?:\s|$)',manifest),'base blocks compressed native library extraction'
  for mod in ['receipt_ocr','tabloh_smart','navigation']:
   assert not any(n.startswith('splits/'+mod+'-') and n!='splits/'+mod+'-master.apk' for n in z.namelist()),'unexpected feature config split: '+mod
   src=get_master(z,mod,td)
