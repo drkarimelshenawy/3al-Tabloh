@@ -1,0 +1,100 @@
+name: Tabloh official modular 1.2.8 signed build
+on:
+  push:
+    branches: [build/official-modular-1020800]
+    paths: ['.github/workflows/official-modular-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: official-modular-1020800
+  cancel-in-progress: false
+jobs:
+  official:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/build/official-modular-1020800'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a82df89f17c7ed599b3003b41e0b0374ccfb633b
+          path: official-config
+          sparse-checkout: config/appcore-google-services.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Restore exact approved checkpoint and apply official identity
+        run: |
+          set -euo pipefail
+          python3 restore.py
+          test "$(sha256sum 3al-Tabloh-next-approved-public-source.zip | cut -d' ' -f1)" = f19753fdc93d96e308b23eec0c8aa07cdb1832b08d0f8d1d280c4969750aaef0
+          mkdir -p "$RUNNER_TEMP/restored"
+          unzip -q 3al-Tabloh-next-approved-public-source.zip -d "$RUNNER_TEMP/restored"
+          buildfile="$(find "$RUNNER_TEMP/restored" -path '*/android/app/build.gradle' -print -quit)"
+          test -n "$buildfile"
+          SRC="$(dirname "$(dirname "$(dirname "$buildfile")")")"
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          python3 .github/official-modular/prepare-official.py "$SRC" "$GITHUB_WORKSPACE/official-config/config/appcore-google-services.json"
+          cd "$SRC"
+          node --check android/app/src/main/assets/public/assets/app.js
+          node --test tests/component-modular-boundary.test.cjs tests/component-pilot.test.cjs tests/smart-main-recovery.test.cjs tests/smart-task-isolation.test.cjs tests/smart-brand-unification.test.cjs
+          npm ci --ignore-scripts
+      - name: Build released dynamic-feature bundle (no signing secret in build steps)
+        run: |
+          set -euo pipefail
+          cd "$SRC/android"
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:bundleRelease
+          test -f app/build/outputs/bundle/release/app-release.aab
+      - name: Get official bundletool and validate bundle
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --max-time 120 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab"
+      - name: Sign using only the existing permanent certificate and verify every module
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Missing original key}" "${KS_PASS:?Missing keystore password}" "${KEY_PASS:?Missing key password}" "${KEY_ALIAS:?Missing alias}"
+          umask 077
+          KS="$RUNNER_TEMP/original-signing.jks"
+          trap 'rm -f "$KS" "$RUNNER_TEMP/kspass" "$RUNNER_TEMP/keypass" "$RUNNER_TEMP/official.apks"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          printf '%s' "$KS_PASS" > "$RUNNER_TEMP/kspass"
+          printf '%s' "$KEY_PASS" > "$RUNNER_TEMP/keypass"
+          java .github/official-modular/OfficialCatalogSigner.java "$KS"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab" --output="$RUNNER_TEMP/official.apks" --mode=default --ks="$KS" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/kspass" --key-pass="file:$RUNNER_TEMP/keypass" --overwrite
+          python3 .github/official-modular/package-official.py "$RUNNER_TEMP/official.apks" "$KS" "$GITHUB_WORKSPACE/.github/official-modular" "$GITHUB_WORKSPACE/verified-release"
+          echo "$GITHUB_SHA" > verified-release/SOURCE-COMMIT.txt
+      - name: Store verified official APK and component package files (not published)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3al-Tabloh-official-1.2.8-1020800
+          path: |
+            verified-release/3al-Tabloh-1.2.8.apk
+            verified-release/3al-Tabloh-1.2.8-components-host.zip
+            verified-release/local-imports/*.zip
+            verified-release/SHA256SUMS.txt
+            verified-release/SOURCE-COMMIT.txt
+          retention-days: 3
+          if-no-files-found: error
