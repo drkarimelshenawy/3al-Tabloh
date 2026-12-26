@@ -67,6 +67,7 @@ jobs:
           set -euo pipefail
           curl -fL --retry 3 --max-time 120 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
           java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump config --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab"
       - name: Sign using only the existing permanent certificate and verify every module
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -83,7 +84,9 @@ jobs:
           printf '%s' "$KS_PASS" > "$RUNNER_TEMP/kspass"
           printf '%s' "$KEY_PASS" > "$RUNNER_TEMP/keypass"
           java .github/official-modular/OfficialCatalogSigner.java "$KS"
-          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab" --output="$RUNNER_TEMP/official.apks" --mode=default --ks="$KS" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/kspass" --key-pass="file:$RUNNER_TEMP/keypass" --overwrite
+          printf '%s\n' '{"supportedAbis":["arm64-v8a","armeabi-v7a","x86_64","x86"],"supportedLocales":["ar","en"],"screenDensity":320,"sdkVersion":24}' > "$RUNNER_TEMP/oldest-supported-device.json"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab" --output="$RUNNER_TEMP/official.apks" --mode=default --device-spec="$RUNNER_TEMP/oldest-supported-device.json" --ks="$KS" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/kspass" --key-pass="file:$RUNNER_TEMP/keypass" --overwrite
+          unzip -Z1 "$RUNNER_TEMP/official.apks"
           python3 .github/official-modular/package-official.py "$RUNNER_TEMP/official.apks" "$KS" "$GITHUB_WORKSPACE/.github/official-modular" "$GITHUB_WORKSPACE/verified-release"
           echo "$GITHUB_SHA" > verified-release/SOURCE-COMMIT.txt
       - name: Store verified official APK and component package files (not published)
