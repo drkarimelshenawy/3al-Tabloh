@@ -25,6 +25,10 @@ rep('android/app/build.gradle','versionName "1.2.5"','versionName "'+version+'"'
 rep('android/app/src/main/java/com/altabloh/app/ComponentPackage.java','VERSION=1020421L','VERSION='+code+'L')
 # All on-demand modules remain outside the base and use one signed split each.
 rep('android/app/build.gradle','    buildTypes {','    bundle {\n        language { enableSplit = false }\n        density { enableSplit = false }\n        abi { enableSplit = false }\n    }\n    buildTypes {')
+# Sideloaded modules use compressed native libraries, as in the tested modular build.
+# APKs are downloaded directly rather than through Google Play's transport compression.
+p=app/'build.gradle'
+p.write_text(p.read_text()+"\nandroidComponents {\n    onVariants(selector().all()) { variant ->\n        variant.packaging.jniLibs.useLegacyPackaging.set(true)\n        variant.packaging.jniLibs.useLegacyPackagingFromBundle.set(true)\n    }\n}\n")
 # Unique hosting path for official catalog; old QA and component links stay intact.
 rep('android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java','/qa/v','/release/v')
 # Distinguish native Android audience from original Web/PWA audience. The PWA ID remains untouched.
