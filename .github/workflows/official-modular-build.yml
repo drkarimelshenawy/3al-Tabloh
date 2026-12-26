@@ -1,4 +1,4 @@
-name: Tabloh official modular 1.2.8 signed build
+name: Tabloh official modular 1.2.8 signed build and feature verification
 on:
   push:
     branches: [build/official-modular-1020800]
