@@ -1,4 +1,4 @@
-name: Tabloh official modular 1.2.8 compressed download build
+name: Tabloh official modular 1.2.8 optimized native downloads
 on:
   push:
     branches: [build/official-modular-1020800]
@@ -59,6 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$SRC/android"
+          test -x "$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
           chmod +x gradlew
           ./gradlew --no-daemon :app:bundleRelease
           test -f app/build/outputs/bundle/release/app-release.aab
@@ -89,14 +90,20 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/official.apks"
           python3 .github/official-modular/package-official.py "$RUNNER_TEMP/official.apks" "$KS" "$GITHUB_WORKSPACE/.github/official-modular" "$GITHUB_WORKSPACE/verified-release"
           echo "$GITHUB_SHA" > verified-release/SOURCE-COMMIT.txt
-      - name: Store verified official APK and component package files (not published)
+      - name: Store verified official APK (not published)
         uses: actions/upload-artifact@v4
         with:
-          name: 3al-Tabloh-official-1.2.8-1020800
+          name: 3al-Tabloh-official-1.2.8-1020800-base
           path: |
             verified-release/3al-Tabloh-1.2.8.apk
-            verified-release/3al-Tabloh-1.2.8-components-host.zip
             verified-release/SHA256SUMS.txt
             verified-release/SOURCE-COMMIT.txt
+          retention-days: 3
+          if-no-files-found: error
+      - name: Store verified signed component host bundle (not published)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3al-Tabloh-official-1.2.8-1020800-components
+          path: verified-release/3al-Tabloh-1.2.8-components-host.zip
           retention-days: 3
           if-no-files-found: error
