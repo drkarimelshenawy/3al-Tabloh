@@ -1,4 +1,4 @@
-name: Tabloh official modular 1.2.8 signed build and feature verification
+name: Tabloh official modular 1.2.8 compressed download build
 on:
   push:
     branches: [build/official-modular-1020800]
@@ -96,7 +96,6 @@ jobs:
           path: |
             verified-release/3al-Tabloh-1.2.8.apk
             verified-release/3al-Tabloh-1.2.8-components-host.zip
-            verified-release/local-imports/*.zip
             verified-release/SHA256SUMS.txt
             verified-release/SOURCE-COMMIT.txt
           retention-days: 3
