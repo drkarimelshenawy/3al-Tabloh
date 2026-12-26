@@ -10,11 +10,22 @@ def cmd(*a,capture=False):
  return subprocess.run([str(x) for x in a],check=True,text=True,capture_output=capture).stdout if capture else subprocess.run([str(x) for x in a],check=True)
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def verify(p,split=None,abi=None):
- info=cmd(buildtools/'aapt','dump','badging',p,capture=True)
- assert f"name='{package}'" in info and f"versionCode='{code}'" in info and f"versionName='{version}'" in info,info[:500]
- if split:assert f"split='{split}'" in info,info[:500]
- else:assert " split=" not in info.splitlines()[0]
- assert 'application-debuggable' not in info
+ # A feature's resource references may resolve only against the base APK; read its
+ # binary manifest directly instead of requiring a standalone badging lookup.
+ manifest=cmd(buildtools/'aapt','dump','xmltree',p,'AndroidManifest.xml',capture=True)
+ assert re.search(r'(?m)^\s*A: package="'+re.escape(package)+r'"',manifest),manifest[:1800]
+ version_code=re.search(r'(?m)^\s*A: android:versionCode\([^\n]*?\)=\(type 0x10\)(0x[0-9a-fA-F]+)',manifest)
+ assert version_code and int(version_code.group(1),16)==code,manifest[:1800]
+ assert not re.search(r'android:debuggable[^\n]*0xffffffff',manifest)
+ if split:
+  assert re.search(r'(?m)^\s*A: split="'+re.escape(split)+r'"',manifest),manifest[:1800]
+  assert re.search(r'android:isFeatureSplit[^\n]*0xffffffff',manifest),manifest[:1800]
+  vn=re.search(r'android:versionName\([^\n]*?\)="([^"]+)"',manifest)
+  if vn: assert vn.group(1)==version,manifest[:1800]
+ else:
+  info=cmd(buildtools/'aapt','dump','badging',p,capture=True)
+  assert f"name='{package}'" in info and f"versionCode='{code}'" in info and f"versionName='{version}'" in info,info[:500]
+  assert " split=" not in info.splitlines()[0] and 'application-debuggable' not in info
  cert=cmd(buildtools/'apksigner','verify','--verbose','--print-certs',p,capture=True)
  assert f'certificate SHA-256 digest: {signer}' in cert,cert
  assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in cert
