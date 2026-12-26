@@ -40,6 +40,21 @@ def verify(p,split=None,abi=None):
    assert p.stat().st_size<=25*1024*1024, ('Navigation exceeds Cloudflare Pages file limit',abi,p.stat().st_size)
   else:assert not libs,(split,libs)
  print('Verified',p.name,split or 'base',abi or '',p.stat().st_size,digest(p))
+def strip_native(data, q, name):
+ # AGP may leave third-party prebuilt ELF debug sections intact when its
+ # automatic stripping tool is unavailable. Use the pinned NDK LLVM tools,
+ # retain all dynamic imports/exports, and refuse an invalid ELF.
+ binroot=pathlib.Path(os.environ['ANDROID_HOME'])/'ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin'
+ p=q/pathlib.Path(name).name
+ p.write_bytes(data)
+ before=cmd(binroot/'llvm-readelf','--dyn-syms','--wide',p,capture=True)
+ cmd(binroot/'llvm-strip','--strip-unneeded',p)
+ after=cmd(binroot/'llvm-readelf','--dyn-syms','--wide',p,capture=True)
+ assert before==after,('Native dynamic symbol table changed',name)
+ stripped=p.read_bytes()
+ assert stripped[:4]==b'\x7fELF' and len(stripped)<=len(data),(name,len(data),len(stripped))
+ print('Native verified',name,len(data),'->',len(stripped),flush=True)
+ return stripped
 def sign(source,dest,abi=None):
  # Repack with original compression choices; in navigation retain only selected ABI.
  with tempfile.TemporaryDirectory() as td:
@@ -49,7 +64,9 @@ def sign(source,dest,abi=None):
     n=f.filename
     if n.startswith('META-INF/') and (n.upper().endswith(('.RSA','.DSA','.EC','.SF')) or n.upper()=='META-INF/MANIFEST.MF'):continue
     if abi and n.startswith('lib/') and n.split('/')[1]!=abi:continue
-    zout.writestr(f,zin.read(f))
+    data=zin.read(f)
+    if abi and n.startswith('lib/') and n.endswith('.so'):data=strip_native(data,q,n)
+    zout.writestr(f,data)
   cmd(buildtools/'zipalign','-P','16','-f','4',unsigned,aligned)
   dest.parent.mkdir(parents=True,exist_ok=True)
   cmd(buildtools/'apksigner','sign','--ks',ks,'--ks-key-alias',os.environ['KEY_ALIAS'],'--ks-pass','env:KS_PASS','--key-pass','env:KEY_PASS','--v2-signing-enabled','true','--v3-signing-enabled','true','--out',dest,aligned)
