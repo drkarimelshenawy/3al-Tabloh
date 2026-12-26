@@ -29,6 +29,13 @@ rep('android/app/build.gradle','    buildTypes {','    bundle {\n        languag
 # APKs are downloaded directly rather than through Google Play's transport compression.
 p=app/'build.gradle'
 p.write_text(p.read_text()+"\nandroidComponents {\n    onVariants(selector().all()) { variant ->\n        variant.packaging.jniLibs.useLegacyPackaging.set(true)\n        variant.packaging.jniLibs.useLegacyPackagingFromBundle.set(true)\n    }\n}\n")
+# Explicit NDK selection makes AGP's native debug-symbol stripping deterministic.
+for relative in ['android/app/build.gradle','android/navigation/build.gradle']:
+ p=root/relative
+ t=p.read_text()
+ if 'ndkVersion' not in t:
+  assert 'android {' in t,relative
+  p.write_text(t.replace('android {','android {\n    ndkVersion "27.3.13750724"',1))
 # Unique hosting path for official catalog; old QA and component links stay intact.
 rep('android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java','/qa/v','/release/v')
 # Distinguish native Android audience from original Web/PWA audience. The PWA ID remains untouched.
