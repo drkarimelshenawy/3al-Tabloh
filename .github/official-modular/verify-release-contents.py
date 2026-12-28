@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Audit packaged source assets, app-owned DEX linkage, and exact base compatibility."""
-import hashlib, json, pathlib, sys, zipfile, importlib.util, re
+import hashlib, json, pathlib, sys, zipfile, importlib.util, re, subprocess
 HERE=pathlib.Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('linkage', HERE/'verify-smart-linkage.py')
 link=importlib.util.module_from_spec(spec);spec.loader.exec_module(link)
@@ -42,6 +42,22 @@ for p in sorted(host.rglob('*.apk')):
     if mod=='tabloh_smart':link.verify(base,p)
     report['modules'][str(p.relative_to(host))]=package_check(base,p,[mod])
 assert len(report['modules'])==6
+smart=host/'tabloh_smart/tabloh_smart.apk'
+ocr=host/'receipt_ocr/receipt_ocr.apk'
+nav=host/'navigation/x86_64/navigation.apk'
+inventory=subprocess.run([sys.executable,str(HERE/'verify-source-inventory.py'),str(SRC),str(base),str(smart),str(nav),str(ocr)],capture_output=True,text=True)
+(out/'SOURCE-INVENTORY-AUDIT.json').write_text(inventory.stdout)
+if inventory.returncode:
+    print(inventory.stderr,file=sys.stderr)
+    raise SystemExit('STOP: source inventory gate failed')
+member_spec=importlib.util.spec_from_file_location('member_audit',HERE/'verify-dex-members.py')
+member_audit=importlib.util.module_from_spec(member_spec);member_spec.loader.exec_module(member_audit)
+for p in sorted(host.rglob('*.apk')):
+    result=member_audit.audit([base,p])
+    report['modules'][str(p.relative_to(host))]['definite_missing_members']=result['definite_missing_members']
+    report['modules'][str(p.relative_to(host))]['unresolved_external_inheritance_count']=len(result['unresolved_external_inheritance'])
+    assert not result['missing_class_references'] and not result['definite_missing_members'], (p,result)
+
 old=json.loads((HERE/'official-1020800-base-fingerprint.json').read_text())
 actual=code_payload(base)
 report['base_payload_compatible']=actual==old
