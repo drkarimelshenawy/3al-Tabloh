@@ -86,6 +86,8 @@ def catalog(p,mod,abi=None):
 with zipfile.ZipFile(apks) as z,tempfile.TemporaryDirectory() as td:
  td=pathlib.Path(td)
  base=get_master(z,'base',td)
+ smart_master=get_master(z,'tabloh_smart',td)
+ cmd(sys.executable,recipe/'verify-smart-linkage.py',base,smart_master)
  # No language/density/config splits can be necessary for this independently installed base.
  assert not any(n.startswith('splits/base-') and n!='splits/base-master.apk' for n in z.namelist()),'unexpected required base config split'
  apk=out/f'3al-Tabloh-{version}.apk';sign(base,apk);verify(apk)

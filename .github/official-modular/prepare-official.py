@@ -36,6 +36,16 @@ for relative in ['android/app/build.gradle','android/navigation/build.gradle']:
  if 'ndkVersion' not in t:
   assert 'android {' in t,relative
   p.write_text(t.replace('android {','android {\n    ndkVersion "27.3.13750724"',1))
+# The Smart library is consumed by a separate dynamic feature. Shrinking the
+# library in isolation removes externally referenced classes (OwnerLease and
+# StudioBoard) even though the final feature bytecode retains their references.
+# Preserve the complete library ABI; the base release is already unminified.
+p=android/'smartdrive/build.gradle'
+s=p.read_text()
+old='release {\n            buildConfigField "boolean", "ENABLE_LAWNFEED", "true"\n\n            minifyEnabled true'
+new=old.replace('minifyEnabled true','minifyEnabled false')
+assert s.count(old)==1, 'unexpected Smart release configuration'
+p.write_text(s.replace(old,new,1))
 # Unique hosting path for official catalog; old QA and component links stay intact.
 rep('android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java','/qa/v','/release/v')
 # Distinguish native Android audience from original Web/PWA audience. The PWA ID remains untouched.
