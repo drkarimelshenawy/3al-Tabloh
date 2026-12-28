@@ -1,0 +1,325 @@
+diff --git a/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java b/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
+--- a/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
++++ b/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
+@@ -120,16 +120,19 @@
+     }
+     static String safeTransferCode(String stage,Exception e){
+         if(e instanceof TransferFailure)return ((TransferFailure)e).code;
++        if(e instanceof ComponentReleaseHost.Failure)return ((ComponentReleaseHost.Failure)e).code;
+         if(e instanceof ComponentTransfer.Failure)return ((ComponentTransfer.Failure)e).code;
+         String suffix=e instanceof java.net.SocketTimeoutException?"timeout":e instanceof java.net.UnknownHostException?"dns":e instanceof javax.net.ssl.SSLException?"tls":e instanceof java.net.ConnectException?"connect":"failed";
+         return "component-"+stage+"-"+suffix;
+     }
++    static URL componentUrl(ComponentSpec spec,String name)throws java.io.IOException{
++        return ComponentReleaseHost.url(spec,name,ComponentPackage.PACKAGE,ComponentPackage.VERSION,HOST);
++    }
+     static byte[] fetch(ComponentSpec spec,String name,int max,String stage)throws Exception{
+-        HttpsURLConnection c=(HttpsURLConnection)new URL(HOST+spec.path()+name).openConnection();
+-        c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);
+-        c.setRequestProperty("Accept-Encoding","identity");
++        HttpsURLConnection c=ComponentReleaseHost.open(componentUrl(spec,name),stage,0,()->false);
+         try{
+             int http=c.getResponseCode();if(http!=200)throw new TransferFailure("component-"+stage+"-http-"+http);
++            String encoding=c.getContentEncoding();if(encoding!=null&&!"identity".equalsIgnoreCase(encoding))throw new TransferFailure("component-"+stage+"-encoding");
+             if(c.getContentLengthLong()>max)throw new TransferFailure("component-"+stage+"-size");
+             try(InputStream in=c.getInputStream()){return ComponentPackage.bounded(in,max);}
+         }finally{c.disconnect();}
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java b/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java
+--- a/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java
+@@ -8,7 +8,6 @@
+ import androidx.annotation.NonNull;
+ import androidx.work.*;
+ import java.io.*;
+-import java.net.URL;
+ import java.security.PublicKey;
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.locks.ReentrantLock;
+@@ -50,7 +49,7 @@
+             stage="identity";PublicKey signer=TablohComponentsPlugin.currentSigner(c);
+             stage="catalog-verify";ComponentPackage.Catalog checked=ComponentPackage.verifyCatalog(catalog,sig,signer,s);
+             stage="apk";check(s,gen);
+-            File file=ComponentTransfer.fetch(ComponentDownloads.directory(c,s),new URL(TablohComponentsPlugin.HOST+s.path()+s.file),s,checked,
++            File file=ComponentTransfer.fetch(ComponentDownloads.directory(c,s),TablohComponentsPlugin.componentUrl(s,s.file),s,checked,
+                 ()->stopped(s,gen),(received,total,verifying)->{
+                     if(stopped(s,gen))return;
+                     long now=SystemClock.elapsedRealtime();
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentTransfer.java b/android/app/src/main/java/com/altabloh/app/ComponentTransfer.java
+--- a/android/app/src/main/java/com/altabloh/app/ComponentTransfer.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentTransfer.java
+@@ -21,10 +21,8 @@
+   if(offset>catalog.bytes){file.delete();offset=0;}
+   if(offset==catalog.bytes){try{progress.update(offset,catalog.bytes,true);ComponentPackage.verifyPayloadFile(catalog,file,spec);check(stopped);return file;}catch(InterruptedIOException paused){throw paused;}catch(Exception invalid){file.delete();offset=0;}}
+   progress.update(offset,catalog.bytes,false); check(stopped);
+-  HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
++  HttpsURLConnection c=ComponentReleaseHost.open(url,"apk",offset,stopped);
+   try{
+-   c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestProperty("Accept-Encoding","identity");
+-   if(offset>0)c.setRequestProperty("Range","bytes="+offset+"-");
+    int code=c.getResponseCode();
+    if(offset>0&&code==200)throw new Failure("component-apk-resume-unsupported");
+    if(code!=(offset>0?206:200))throw new Failure("component-apk-http-"+code);
+diff --git a/android/app/src/main/assets/public/assets/component-pilot-ui.js b/android/app/src/main/assets/public/assets/component-pilot-ui.js
+--- a/android/app/src/main/assets/public/assets/component-pilot-ui.js
++++ b/android/app/src/main/assets/public/assets/component-pilot-ui.js
+@@ -1,7 +1,7 @@
+ /* One optional module pilot. UI requests Android's signed split installer, never executes downloaded code. */
+ (function(root){'use strict';
+  const bridge=()=>root.Capacitor?.Plugins?.TablohComponents;
+- const safeCode=e=>{const v=String(e?.code||e?.message||'');return ['component-context','component-install-or-verification-failed','component-busy','component-confirmation-required','component-queue-failed','component-import-failed','component-ready-missing','component-unsupported'].includes(v)||/^component-(?:catalog(?:-verify)?|signature|identity|apk(?:-verify)?)-(?:timeout|dns|tls|connect|failed|size|storage|encoding|resume-unsupported|resume-invalid|incomplete|http-[1-5][0-9]{2})$/.test(v)||/^component-(?:session-failed|confirmation-failed|installer-status--?[0-9]{1,3})$/.test(v)?v:'component-bridge-error'};
++ const safeCode=e=>{const v=String(e?.code||e?.message||'');return ['component-context','component-install-or-verification-failed','component-busy','component-confirmation-required','component-queue-failed','component-import-failed','component-ready-missing','component-unsupported'].includes(v)||/^component-(?:catalog(?:-verify)?|signature|identity|apk(?:-verify)?)-(?:timeout|dns|tls|connect|failed|size|storage|encoding|source|redirect|resume-unsupported|resume-invalid|incomplete|http-[1-5][0-9]{2})$/.test(v)||/^component-(?:session-failed|confirmation-failed|installer-status--?[0-9]{1,3})$/.test(v)?v:'component-bridge-error'};
+  const status=async(module="receipt_ocr")=>{
+   if(!bridge()?.status)return {status:'unavailable',installed:false,code:'component-bridge-missing'};
+   try{return await bridge().status({module})||{status:'unavailable',installed:false,code:'component-bridge-empty'}}
+diff --git a/tests/component-pilot.test.cjs b/tests/component-pilot.test.cjs
+--- a/tests/component-pilot.test.cjs
++++ b/tests/component-pilot.test.cjs
+@@ -72,7 +72,7 @@
+  const native=fs.readFileSync('android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java','utf8');const method=fs.readFileSync('android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java','utf8');
+  assert.ok(method.indexOf('ComponentPackage.verifyCatalog')<method.indexOf('ComponentTransfer.fetch'));assert.match(method,/verifyPayload/);assert.match(native,/SocketTimeoutException/);assert.match(native,/component-session-failed/);
+  let code='component-apk-http-503';const context={URL,Capacitor:{Plugins:{TablohComponents:{status:async()=>{throw {code}}}}}};vm.createContext(context);vm.runInContext(fs.readFileSync(p+'/assets/component-pilot-ui.js','utf8'),context);
+- assert.equal((await context.TablohComponentUI.status()).code,code);code='component-catalog-timeout';assert.equal((await context.TablohComponentUI.status()).code,code);code='https://private.example/path';assert.equal((await context.TablohComponentUI.status()).code,'component-bridge-error');
++ assert.equal((await context.TablohComponentUI.status()).code,code);code='component-catalog-timeout';assert.equal((await context.TablohComponentUI.status()).code,code);code='component-apk-redirect';assert.equal((await context.TablohComponentUI.status()).code,code);code='component-catalog-source';assert.equal((await context.TablohComponentUI.status()).code,code);code='https://private.example/path';assert.equal((await context.TablohComponentUI.status()).code,'component-bridge-error');
+ });
+ test('Download Center labels installed count without ambiguous RTL fraction and keeps installed action compact',async()=>{
+  const f=fixture({status:async ({module})=>({status:module==='receipt_ocr'?'missing':'installed',installed:module!=='receipt_ocr',total:4200000})});
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java b/android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java
+new file mode 100644
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java
+@@ -0,0 +1,114 @@
++package com.altabloh.app;
++
++import java.io.IOException;
++import java.io.InterruptedIOException;
++import java.net.URL;
++import java.util.function.BooleanSupplier;
++import javax.net.ssl.HttpsURLConnection;
++
++/** Build-pinned, public component downloads; only trusted HTTPS release redirects are permitted. */
++final class ComponentReleaseHost {
++    private static final String GITHUB = "github.com";
++    private static final String RELEASE_ASSETS = "release-assets.githubusercontent.com";
++    private static final String LEGACY = "3al-tabloh-components.pages.dev";
++    private static final String REPOSITORY_PATH = "/drkarimelshenawy/Tabloh-Components/releases/download/v";
++    private static final long LEGACY_LAST_BUILD = 1020800L;
++    private static final int MAX_REDIRECTS = 3;
++
++    static final class Failure extends IOException {
++        final String code;
++        Failure(String stage, String reason) {
++            super("component-" + stage + "-" + reason);
++            code = getMessage();
++        }
++    }
++    interface Connector {
++        HttpsURLConnection connect(URL url) throws IOException;
++    }
++
++    static URL url(ComponentSpec spec, String name, String packageName, long version, String legacyRoot)
++            throws IOException {
++        // The old and QA builds retain their original host. New official builds use GitHub.
++        if ("com.altabloh.app".equals(packageName) && version > LEGACY_LAST_BUILD)
++            return githubUrl(spec, name, version);
++        validateName(spec, name);
++        return new URL(legacyRoot + spec.path() + name);
++    }
++
++    static URL githubUrl(ComponentSpec spec, String name, long version) throws IOException {
++        validateName(spec, name);
++        if (version <= 0) throw new IOException("component-release-version");
++        String prefix = spec.id + (spec.abi.isEmpty() ? "" : "-" + spec.abi);
++        // The outer name may differ from the signed catalog's internal APK filename.
++        // ComponentPackage still verifies the original file field and module/ABI/version.
++        String suffix = name.equals(spec.file) ? ".apk" : "." + name;
++        return new URL("https://" + GITHUB + REPOSITORY_PATH + version + "/" + prefix + suffix);
++    }
++
++    private static void validateName(ComponentSpec spec, String name) throws IOException {
++        if (!"catalog.json".equals(name) && !"catalog.sig".equals(name) && !spec.file.equals(name))
++            throw new IOException("component-release-name");
++    }
++    private static boolean secure(URL url) {
++        return "https".equals(url.getProtocol()) && (url.getPort() == -1 || url.getPort() == 443)
++            && url.getUserInfo() == null && url.getRef() == null;
++    }
++    private static boolean isGithubStart(URL url) {
++        return GITHUB.equalsIgnoreCase(url.getHost()) && url.getQuery() == null
++            && url.getPath().startsWith(REPOSITORY_PATH)
++            && url.getPath().substring(REPOSITORY_PATH.length())
++                .matches("[1-9][0-9]*/(?:tabloh_smart|receipt_ocr|navigation-(?:arm64-v8a|armeabi-v7a|x86|x86_64))\\.(?:apk|catalog\\.json|catalog\\.sig)");
++    }
++    private static boolean isLegacyStart(URL url) {
++        return LEGACY.equalsIgnoreCase(url.getHost()) && url.getQuery() == null
++            && url.getPath().matches("/(?:qa|release)/v[1-9][0-9]*/(?:tabloh_smart|receipt_ocr|navigation/(?:arm64-v8a|armeabi-v7a|x86|x86_64))/(?:catalog\\.json|catalog\\.sig|navigation\\.apk|tabloh_smart\\.apk|receipt_ocr\\.apk)");
++    }
++    private static boolean isAssetRedirect(URL url) {
++        return secure(url) && RELEASE_ASSETS.equalsIgnoreCase(url.getHost());
++    }
++    private static boolean redirect(int status) {
++        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
++    }
++
++    static HttpsURLConnection open(URL start, String stage, long offset, BooleanSupplier stopped)
++            throws IOException {
++        return open(start, stage, offset, stopped, url -> (HttpsURLConnection) url.openConnection());
++    }
++    static HttpsURLConnection open(URL start, String stage, long offset, BooleanSupplier stopped, Connector connector)
++            throws IOException {
++        final boolean github = isGithubStart(start);
++        if (!secure(start) || (!github && !isLegacyStart(start)) || offset < 0)
++            throw new Failure(stage, "source");
++        URL current = start;
++        for (int hops = 0;; hops++) {
++            if (stopped.getAsBoolean()) throw new InterruptedIOException("component-paused");
++            HttpsURLConnection c = connector.connect(current);
++            boolean returnConnection = false;
++            try {
++                c.setInstanceFollowRedirects(false);
++                c.setConnectTimeout(15000);
++                c.setReadTimeout(30000);
++                c.setRequestProperty("Accept-Encoding", "identity");
++                c.setRequestProperty("User-Agent", "3al-Tabloh-Components/1");
++                // Resume must preserve Range across the signed CDN URL; no credentials are forwarded.
++                if (offset > 0) c.setRequestProperty("Range", "bytes=" + offset + "-");
++                int status = c.getResponseCode();
++                if (stopped.getAsBoolean()) throw new InterruptedIOException("component-paused");
++                if (!redirect(status)) {
++                    returnConnection = true;
++                    return c;
++                }
++                String location = c.getHeaderField("Location");
++                if (!github || hops >= MAX_REDIRECTS || location == null || location.isEmpty())
++                    throw new Failure(stage, "redirect");
++                URL next;
++                try { next = new URL(current, location); }
++                catch (Exception invalid) { throw new Failure(stage, "redirect"); }
++                if (!isAssetRedirect(next)) throw new Failure(stage, "redirect");
++                current = next;
++            } finally {
++                if (!returnConnection) c.disconnect();
++            }
++        }
++    }
++}
+diff --git a/tests/java/ComponentReleaseHostCheck.java b/tests/java/ComponentReleaseHostCheck.java
+new file mode 100644
+--- /dev/null
++++ b/tests/java/ComponentReleaseHostCheck.java
+@@ -0,0 +1,116 @@
++package com.altabloh.app;
++
++import java.net.URL;
++import java.io.IOException;
++import java.io.InterruptedIOException;
++import java.util.ArrayList;
++import java.util.List;
++import javax.net.ssl.HttpsURLConnection;
++import javax.net.ssl.SSLPeerUnverifiedException;
++import java.security.cert.Certificate;
++
++/** Standalone JVM check of the production URL/redirect helper (no Android stubs). */
++public final class ComponentReleaseHostCheck {
++    static int passed;
++    interface Checked { void run() throws Exception; }
++    static void check(boolean condition) { if (!condition) throw new AssertionError("condition"); }
++    static void test(String name, Checked f) throws Exception { f.run(); passed++; System.out.println("PASS " + name); }
++    static void fails(String expected, Checked f) throws Exception {
++        try { f.run(); } catch (IOException e) { check(expected.equals(e.getMessage())); return; }
++        throw new AssertionError("expected " + expected);
++    }
++    static final class Fake extends HttpsURLConnection {
++        final int status; final String location; boolean disconnected;
++        Fake(URL url, int status, String location) { super(url); this.status=status; this.location=location; }
++        public int getResponseCode(){ return status; }
++        public String getHeaderField(String name){ return "Location".equalsIgnoreCase(name)?location:null; }
++        public void disconnect(){ disconnected=true; }
++        public boolean usingProxy(){ return false; }
++        public void connect(){}
++        public String getCipherSuite(){ return ""; }
++        public Certificate[] getLocalCertificates(){ return null; }
++        public Certificate[] getServerCertificates() throws SSLPeerUnverifiedException { return null; }
++    }
++    static final String ROOT="https://github.com/drkarimelshenawy/Tabloh-Components/releases/download/v";
++    static final String CDN="https://release-assets.githubusercontent.com/object?token=test";
++    static final String LEGACY="https://3al-tabloh-components.pages.dev/release/v1020800/";
++    public static void main(String[] args) throws Exception {
++        ComponentSpec smart=ComponentSpec.select("tabloh_smart",null);
++        ComponentSpec ocr=ComponentSpec.select("receipt_ocr",null);
++        URL start=ComponentReleaseHost.githubUrl(smart,smart.file,1020800);
++        test("all six prefixes, all eighteen exact assets",()->{
++            List<ComponentSpec> specs=new ArrayList<>();specs.add(smart);specs.add(ocr);
++            for(String abi:new String[]{"arm64-v8a","armeabi-v7a","x86","x86_64"})
++                specs.add(ComponentSpec.select("navigation",new String[]{abi}));
++            for(ComponentSpec spec:specs) {
++                String prefix=spec.id+(spec.abi.isEmpty()?"":"-"+spec.abi);
++                check(ComponentReleaseHost.githubUrl(spec,spec.file,1020800).toString().equals(ROOT+"1020800/"+prefix+".apk"));
++                check(ComponentReleaseHost.githubUrl(spec,"catalog.json",1020800).toString().equals(ROOT+"1020800/"+prefix+".catalog.json"));
++                check(ComponentReleaseHost.githubUrl(spec,"catalog.sig",1020800).toString().equals(ROOT+"1020800/"+prefix+".catalog.sig"));
++            }
++        });
++        test("next official build uses exact tag; current official and QA remain legacy",()->{
++            check(ComponentReleaseHost.url(smart,"catalog.json","com.altabloh.app",1020800,LEGACY).toString().equals(LEGACY+"tabloh_smart/catalog.json"));
++            check(ComponentReleaseHost.url(smart,"catalog.json","com.altabloh.app",1020900,LEGACY).toString().equals(ROOT+"1020900/tabloh_smart.catalog.json"));
++            String qa=LEGACY.replace("/release/v1020800/","/qa/v1020900/");
++            check(ComponentReleaseHost.url(smart,"catalog.json","com.altabloh.app.driveqa",1020900,qa).toString().equals(qa+"tabloh_smart/catalog.json"));
++        });
++        test("reject arbitrary file name and invalid version",()->{
++            fails("component-release-name",()->ComponentReleaseHost.githubUrl(smart,"../secret",1020800));
++            fails("component-release-version",()->ComponentReleaseHost.githubUrl(smart,smart.file,0));
++        });
++        test("allow verified origin to GitHub CDN; preserve resume Range and no auth",()->{
++            List<Fake> connections=new ArrayList<>();
++            HttpsURLConnection c=ComponentReleaseHost.open(start,"apk",123,()->false,url->{
++                Fake f=new Fake(url,connections.isEmpty()?302:206,connections.isEmpty()?CDN:null);
++                connections.add(f);return f;
++            });
++            check(connections.size()==2 && connections.get(0).disconnected);
++            check(c==connections.get(1)&&!connections.get(1).disconnected);
++            for(Fake f:connections) {
++                check("bytes=123-".equals(f.getRequestProperty("Range")));
++                check("identity".equals(f.getRequestProperty("Accept-Encoding")));
++                check(f.getRequestProperty("Authorization")==null);
++                check(!f.getInstanceFollowRedirects());
++            }
++            c.disconnect();
++        });
++        test("metadata requests no Range and return non-redirect status for caller validation",()->{
++            Fake f=new Fake(start,404,null);
++            HttpsURLConnection c=ComponentReleaseHost.open(start,"catalog",0,()->false,u->f);
++            check(c.getResponseCode()==404);check(f.getRequestProperty("Range")==null);c.disconnect();
++        });
++        test("reject untrusted redirect, downgrade, deceptive host, credentials and alternate port",()->{
++            for(String bad:new String[]{"https://evil.example/asset","http://release-assets.githubusercontent.com/o",
++                 "https://release-assets.githubusercontent.com.evil.example/a","https://user@release-assets.githubusercontent.com/a",
++                 "https://release-assets.githubusercontent.com:444/a","https://release-assets.githubusercontent.com/a#x","/other"}) {
++                List<Fake> calls=new ArrayList<>();
++                fails("component-apk-redirect",()->ComponentReleaseHost.open(start,"apk",0,()->false,u->{Fake f=new Fake(u,302,bad);calls.add(f);return f;}));
++                check(calls.size()==1&&calls.get(0).disconnected);
++            }
++        });
++        test("reject redirect loop and missing location",()->{
++            List<Fake> calls=new ArrayList<>();
++            fails("component-apk-redirect",()->ComponentReleaseHost.open(start,"apk",0,()->false,u->{Fake f=new Fake(u,302,CDN);calls.add(f);return f;}));
++            check(calls.size()==4&&calls.stream().allMatch(f->f.disconnected));
++            fails("component-apk-redirect",()->ComponentReleaseHost.open(start,"apk",0,()->false,u->new Fake(u,302,null)));
++        });
++        test("legacy host retains no-redirect policy",()->{
++            URL old=new URL(LEGACY+"tabloh_smart/tabloh_smart.apk");
++            fails("component-apk-redirect",()->ComponentReleaseHost.open(old,"apk",0,()->false,u->new Fake(u,302,CDN)));
++        });
++        test("reject arbitrary initial host/path and URL credentials",()->{
++            for(String bad:new String[]{"https://evil.example/x","https://github.com/other/download",
++                  ROOT+"latest/tabloh_smart.apk",ROOT+"1020800/../tabloh_smart.apk",
++                  "https://user@github.com/drkarimelshenawy/Tabloh-Components/releases/download/v1020800/tabloh_smart.apk"})
++                fails("component-apk-source",()->ComponentReleaseHost.open(new URL(bad),"apk",0,()->false,u->{throw new AssertionError("unexpected connection");}));
++        });
++        test("cancellation closes connection before following redirect",()->{
++            int[] reads={0};
++            Fake f=new Fake(start,302,CDN);
++            try {ComponentReleaseHost.open(start,"apk",0,()->++reads[0]>1,u->f);throw new AssertionError("expected cancellation");}
++            catch (InterruptedIOException expected) {check(f.disconnected);}
++        });
++        System.out.println(passed+" source-level JVM checks passed");
++    }
++}
