@@ -1,17 +1,17 @@
-name: Tabloh official modular 1.2.8 optimized native downloads
+name: Tabloh 1.2.8 Smart linkage repair and release audit
 on:
   push:
-    branches: [build/official-modular-1020800]
+    branches: [fix/official-smart-linkage-1020800]
     paths: ['.github/workflows/official-modular-build.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: official-modular-1020800
+  group: official-smart-linkage-1020800
   cancel-in-progress: false
 jobs:
   official:
-    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/build/official-modular-1020800'
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/official-smart-linkage-1020800'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -89,7 +89,34 @@ jobs:
           java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab" --output="$RUNNER_TEMP/official.apks" --mode=default --device-spec="$RUNNER_TEMP/oldest-supported-device.json" --ks="$KS" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/kspass" --key-pass="file:$RUNNER_TEMP/keypass" --overwrite
           unzip -Z1 "$RUNNER_TEMP/official.apks"
           python3 .github/official-modular/package-official.py "$RUNNER_TEMP/official.apks" "$KS" "$GITHUB_WORKSPACE/.github/official-modular" "$GITHUB_WORKSPACE/verified-release"
+          python3 .github/official-modular/verify-release-contents.py "$SRC" "$GITHUB_WORKSPACE/verified-release"
           echo "$GITHUB_SHA" > verified-release/SOURCE-COMMIT.txt
+      - name: Enable KVM for disposable emulator
+        run: |
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke-test signed APK and both Smart entry paths (Android 36)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/official-modular/smoke-smart.sh "$GITHUB_WORKSPACE/verified-release"
+      - name: Save emulator evidence and audit even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-linkage-audit-1020800
+          path: |
+            verified-release/smoke
+            verified-release/RELEASE-CONTENT-AUDIT.json
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Store verified official APK (not published)
         uses: actions/upload-artifact@v4
         with:
@@ -98,12 +125,13 @@ jobs:
             verified-release/3al-Tabloh-1.2.8.apk
             verified-release/SHA256SUMS.txt
             verified-release/SOURCE-COMMIT.txt
-          retention-days: 3
+            verified-release/RELEASE-CONTENT-AUDIT.json
+          retention-days: 1
           if-no-files-found: error
       - name: Store verified signed component host bundle (not published)
         uses: actions/upload-artifact@v4
         with:
           name: 3al-Tabloh-official-1.2.8-1020800-components
           path: verified-release/3al-Tabloh-1.2.8-components-host.zip
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
