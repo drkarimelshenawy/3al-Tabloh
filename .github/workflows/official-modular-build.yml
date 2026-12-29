@@ -1,4 +1,5 @@
 name: Tabloh 1.2.9 launch candidate (build and test only)
+run-name: Android 1.2.9 signed candidate - approved build and device smoke tests
 on:
   push:
     branches: [fix/official-launch-candidate-1020900]
