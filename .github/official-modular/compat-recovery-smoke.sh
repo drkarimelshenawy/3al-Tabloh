@@ -112,7 +112,11 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 24 ]; then
   printf '%s\n' "$created" | tee "$logbase/remove-ocr-create.txt"
   session=$(printf '%s\n' "$created" | sed -n 's/.*\[\([0-9][0-9]*\)\].*/\1/p')
   test -n "$session"
-  adb shell pm install-remove "$session" receipt_ocr | tee "$logbase/remove-ocr-write.txt"
+  if ! adb shell cmd package install-remove "$session" receipt_ocr | tee "$logbase/remove-ocr-write.txt"; then
+    adb shell pm install-abandon "$session" || true
+    echo "Stock shell does not expose split removal through cmd package; app API not disproven"
+    exit 1
+  fi
   result=$(adb shell pm install-commit "$session" 2>&1 | tr -d '\r') || true
   printf '%s\n' "$result" | tee "$logbase/remove-ocr-commit.txt"
   adb logcat -d -v threadtime > "$logbase/remove-ocr-log.txt"

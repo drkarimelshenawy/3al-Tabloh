@@ -1,4 +1,4 @@
-name: Tabloh 1.2.9 Android 7 install and removal verification
+name: Tabloh 1.2.9 Android 7 install and removal via package service
 on:
   push:
     branches: [fix/official-launch-candidate-1020900]
