@@ -1,4 +1,4 @@
-name: Tabloh 1.2.9 Android 7 compatibility diagnosis
+name: Tabloh 1.2.9 signed artifact Android 7 verification
 on:
   push:
     branches: [fix/official-launch-candidate-1020900]
@@ -10,7 +10,7 @@ concurrency:
   group: official-compat-smoke-1020900
   cancel-in-progress: false
 jobs:
-  compare-stock-webview:
+  verify-stock-webview:
     if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/official-launch-candidate-1020900'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -21,24 +21,26 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: tabloh-launch-candidate-1020900
-          run-id: '52435957730'
+          run-id: '52439252213'
           github-token: ${{ github.token }}
-          path: candidate
-      - name: Confirm exact previously signed candidate and 1.2.8 baseline
+          path: verified-release
+      - name: Confirm exact signed recovery APK
         run: |
           set -euo pipefail
-          test "$(cat candidate/SOURCE-COMMIT.txt)" = 1568713a86c2e41f244f18aacc9c850c7c6f3235
-          (cd candidate && sha256sum -c CANDIDATE-SHA256SUMS.txt)
-          echo "a2626a984109de0b35e14134d16db41b70f58a76ff58c8233abf4eb9e66b1491  candidate/3al-Tabloh-1.2.9.apk" | sha256sum -c -
-          curl -fL --retry 2 --max-time 120 https://github.com/drkarimelshenawy/AppCore/releases/download/appcore-altabloh-8386427829bf74253d2bbb8d61a2c9ffae5de7fd30326b733a9226a2dd8a8fd9/signed.apk -o baseline.apk
-          echo '8386427829bf74253d2bbb8d61a2c9ffae5de7fd30326b733a9226a2dd8a8fd9  baseline.apk' | sha256sum -c -
-      - name: Enable KVM for a disposable API 24 emulator
+          test "$(cat verified-release/SOURCE-COMMIT.txt)" = e5f82853398b8af0a2b157323cc030a59290eb8b
+          (cd verified-release && sha256sum -c CANDIDATE-SHA256SUMS.txt)
+          echo '904cc06b4a00470893fa8ceeafca1f6762d349bd60d46bf7367572c6782fdb8d  verified-release/3al-Tabloh-1.2.9.apk' | sha256sum -c -
+      - name: Prepare screenshot text check
+        run: |
+          if ! command -v tesseract >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; fi
+          tesseract --list-langs | grep -x eng
+      - name: Enable KVM
         run: |
           test -e /dev/kvm
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Compare actual Android 7 screens and native entries
+      - name: Check actual recovery screenshot and inherited split sessions
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 24
@@ -47,12 +49,12 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: bash .github/official-modular/compat-smoke.sh "$GITHUB_WORKSPACE/candidate" "$GITHUB_WORKSPACE/baseline.apk" "$GITHUB_WORKSPACE/evidence"
+          script: bash .github/official-modular/compat-recovery-smoke.sh "$GITHUB_WORKSPACE/verified-release"
       - name: Store compatibility evidence even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tabloh-api24-webview-comparison
-          path: evidence/
+          name: tabloh-api24-recovery-and-modules
+          path: verified-release/smoke/
           retention-days: 3
           if-no-files-found: error
