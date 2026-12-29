@@ -1,0 +1,92 @@
+--- /dev/null
++++ b/android/app/src/main/assets/public/assets/webview-compat.js
+@@ -0,0 +1,11 @@
++/* Native packaged app: check the actual WebView capabilities before modern scripts. */
++(function () {
++  'use strict';
++  if (typeof Object.hasOwn === 'function' &&
++      typeof String.prototype.replaceAll === 'function' &&
++      typeof Array.prototype.at === 'function') return;
++  // This is a local, static, ES5-compatible recovery page, not an update or data reset.
++  if (window.location.pathname !== '/webview-compat.html') {
++    window.location.replace('/webview-compat.html');
++  }
++}());
+--- /dev/null
++++ b/android/app/src/main/assets/public/webview-compat.html
+@@ -0,0 +1,34 @@
++<!doctype html>
++<html lang="ar" dir="rtl">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
++<title>ع التابلوه - تحديث WebView</title>
++<style>
++*{box-sizing:border-box}
++body{margin:0;background:#070d16;color:#f3f6fb;font-family:Arial,sans-serif;line-height:1.65}
++main{max-width:460px;margin:0 auto;padding:36px 24px 24px;text-align:center}
++img{display:block;width:200px;max-width:85%;height:auto;margin:0 auto 24px}
++.card{padding:22px 18px;border:1px solid #26394c;border-radius:18px;background:#102235}
++h1{font-size:23px;line-height:1.5;margin:0 0 12px;color:#fb9b32}
++p{font-size:16px;margin:0 0 15px}
++a{display:block;margin:12px 0;padding:12px;border:1px solid #56768f;border-radius:10px;color:#fff;text-decoration:none;font-size:16px;font-weight:bold}
++.primary{background:#f79025;border-color:#f79025;color:#071b2d}
++.en{direction:ltr;text-align:center;font-size:14px;color:#bed1e2;padding-top:15px;border-top:1px solid #314459;margin-top:22px}
++small{display:block;color:#bed1e2;font-size:13px}
++</style>
++</head>
++<body><main>
++<img src="assets/studio/header-logo.webp" alt="ع التابلوه">
++<div class="card">
++<h1>حدّث مكوّن عرض الواجهة WebView</h1>
++<p>إصدار WebView أو Chrome الحالي قديم ولا يدعم بعض وظائف التطبيق. حدّث المكوّن المتاح لجهازك من Google Play لتشغيل التطبيق بشكل صحيح.</p>
++<p>بياناتك محفوظة. لا تحذف التطبيق ولا تمسح بياناته.</p>
++<a class="primary" href="https://play.google.com/store/apps/details?id=com.google.android.webview">تحديث Android System WebView</a>
++<a href="https://play.google.com/store/apps/details?id=com.android.chrome">تحديث Google Chrome</a>
++<a href="index.html">إعادة المحاولة بعد التحديث</a>
++<small>إذا لم يتوفر تحديث متوافق مع جهازك، قد يلزم إصدار Android أحدث.</small>
++<div class="en">Update Android System WebView or Chrome from Google Play, then retry. Your data is preserved. Do not uninstall or clear data.</div>
++</div>
++</main></body></html>
+--- a/android/app/src/main/assets/public/index.html
++++ b/android/app/src/main/assets/public/index.html
+@@ -1,4 +1,4 @@
+-<!doctype html><html lang="ar" dir="rtl"><head><link rel="stylesheet" href="assets/startup-scenes.css?v=5"><link rel="stylesheet" href="assets/appcore-management.css?v=1"><meta charset="UTF-8"><meta name="google-site-verification" content="u1fNSfHwPxcnk5JZ-juFSTlzVY4ZV1X1tRJ9Vacx7bo" /><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com/firebasejs/11.10.0/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js https://browser.sentry-cdn.com/10.53.1/bundle.min.js; connect-src 'self' https://3al-tabloh-vehicle-library.pages.dev/vehicle-library/v1/ https://tabloh-chat.dr-karimelshenawy.workers.dev https://openrouter.ai/api/v1/ https://www.google.com/recaptcha/ https://firebaseappcheck.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com https://www.gstatic.com https://appcore-poc.dr-karimelshenawy.workers.dev https://firestore.googleapis.com https://accounts.google.com/gsi/ https://www.googleapis.com https://openidconnect.googleapis.com https://www.google-analytics.com/g/collect https://region1.google-analytics.com/g/collect https://o4512256280166400.ingest.de.sentry.io/api/4512256338952272/envelope/; frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://accounts.google.com/; worker-src 'self'; object-src blob:; base-uri 'self'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#061d35"><title>3al-Tabloh v1.2.9</title><style>html,body{margin:0;min-height:100%;background:#070d16}#app{min-height:100vh;min-height:100dvh;background:#070d16}</style><link rel="icon" href="assets/icon-192.png"><link rel="stylesheet" href="assets/app.css?v=0.9.10.1-brand3"><link rel="stylesheet" href="assets/smart-maintenance.css?v=0.9.10.1"><link rel="stylesheet" href="assets/brand-logos.css?v=0.9.10.1"><link rel="stylesheet" href="assets/motorcycle.css?v=2"><link rel="stylesheet" href="assets/garaj.css"><link rel="stylesheet" href="assets/garaj-pro.css?v=2"><link rel="stylesheet" href="assets/settings-about.css?v=2"><link rel="stylesheet" href="assets/appcore-update-popup.css?v=1"><script src="assets/active-vehicle.js" defer></script><script src="assets/trip-session.js?v=7" defer></script><link rel="stylesheet" href="assets/appcore-design-v1.css?v=1"><link rel="stylesheet" href="assets/studio-theme.css?v=25-brand3"><link rel="stylesheet" href="assets/arabic-ui.css?v=1"><link rel="stylesheet" href="assets/workshop-industrial.css?v=1"><link rel="stylesheet" media="screen and (orientation: landscape)" href="assets/main-landscape.css?v=2-header"><link rel="stylesheet" href="assets/appearance-runtime.css?v=15"><meta name="tabloh-chat-origin" content="https://tabloh-chat.dr-karimelshenawy.workers.dev"><link rel="stylesheet" href="assets/native-platform.css"><link rel="stylesheet" href="assets/download-center.css"><link rel="stylesheet" href="assets/attachment-center.css?v=1"><link rel="stylesheet" href="assets/activity-workspace.css?v=1"><link rel="stylesheet" href="assets/home-compact-card.css?v=1"></head><body><script src="assets/startup-scenes.js?v=6" data-startup="app"></script><div id="app" style="min-height:100vh;background:#070d16"></div><script src="assets/telemetry.js?v=0.9.10.1"></script><script src="assets/core-services.js?v=0.9.10.3"></script><script src="assets/attachment-library.js?v=1"></script><script src="assets/activity-journal.js?v=1"></script><script src="assets/data-services.js?v=0.9.10.4-chat2"></script><script src="assets/brand-logos.js?v=0.9.10.1-ui1"></script><script src="assets/smart-maintenance.js?v=0.9.10.1-maintunified1"></script><script src="assets/local-vehicle-catalog.js"></script>
++<!doctype html><html lang="ar" dir="rtl"><head><link rel="stylesheet" href="assets/startup-scenes.css?v=5"><link rel="stylesheet" href="assets/appcore-management.css?v=1"><meta charset="UTF-8"><meta name="google-site-verification" content="u1fNSfHwPxcnk5JZ-juFSTlzVY4ZV1X1tRJ9Vacx7bo" /><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com/firebasejs/11.10.0/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js https://browser.sentry-cdn.com/10.53.1/bundle.min.js; connect-src 'self' https://3al-tabloh-vehicle-library.pages.dev/vehicle-library/v1/ https://tabloh-chat.dr-karimelshenawy.workers.dev https://openrouter.ai/api/v1/ https://www.google.com/recaptcha/ https://firebaseappcheck.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com https://www.gstatic.com https://appcore-poc.dr-karimelshenawy.workers.dev https://firestore.googleapis.com https://accounts.google.com/gsi/ https://www.googleapis.com https://openidconnect.googleapis.com https://www.google-analytics.com/g/collect https://region1.google-analytics.com/g/collect https://o4512256280166400.ingest.de.sentry.io/api/4512256338952272/envelope/; frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://accounts.google.com/; worker-src 'self'; object-src blob:; base-uri 'self'"><script src="/assets/webview-compat.js"></script><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#061d35"><title>3al-Tabloh v1.2.9</title><style>html,body{margin:0;min-height:100%;background:#070d16}#app{min-height:100vh;min-height:100dvh;background:#070d16}</style><link rel="icon" href="assets/icon-192.png"><link rel="stylesheet" href="assets/app.css?v=0.9.10.1-brand3"><link rel="stylesheet" href="assets/smart-maintenance.css?v=0.9.10.1"><link rel="stylesheet" href="assets/brand-logos.css?v=0.9.10.1"><link rel="stylesheet" href="assets/motorcycle.css?v=2"><link rel="stylesheet" href="assets/garaj.css"><link rel="stylesheet" href="assets/garaj-pro.css?v=2"><link rel="stylesheet" href="assets/settings-about.css?v=2"><link rel="stylesheet" href="assets/appcore-update-popup.css?v=1"><script src="assets/active-vehicle.js" defer></script><script src="assets/trip-session.js?v=7" defer></script><link rel="stylesheet" href="assets/appcore-design-v1.css?v=1"><link rel="stylesheet" href="assets/studio-theme.css?v=25-brand3"><link rel="stylesheet" href="assets/arabic-ui.css?v=1"><link rel="stylesheet" href="assets/workshop-industrial.css?v=1"><link rel="stylesheet" media="screen and (orientation: landscape)" href="assets/main-landscape.css?v=2-header"><link rel="stylesheet" href="assets/appearance-runtime.css?v=15"><meta name="tabloh-chat-origin" content="https://tabloh-chat.dr-karimelshenawy.workers.dev"><link rel="stylesheet" href="assets/native-platform.css"><link rel="stylesheet" href="assets/download-center.css"><link rel="stylesheet" href="assets/attachment-center.css?v=1"><link rel="stylesheet" href="assets/activity-workspace.css?v=1"><link rel="stylesheet" href="assets/home-compact-card.css?v=1"></head><body><script src="assets/startup-scenes.js?v=6" data-startup="app"></script><div id="app" style="min-height:100vh;background:#070d16"></div><script src="assets/telemetry.js?v=0.9.10.1"></script><script src="assets/core-services.js?v=0.9.10.3"></script><script src="assets/attachment-library.js?v=1"></script><script src="assets/activity-journal.js?v=1"></script><script src="assets/data-services.js?v=0.9.10.4-chat2"></script><script src="assets/brand-logos.js?v=0.9.10.1-ui1"></script><script src="assets/smart-maintenance.js?v=0.9.10.1-maintunified1"></script><script src="assets/local-vehicle-catalog.js"></script>
+ <script src="assets/motorcycle-catalog.js?v=1"></script><script src="assets/motorcycle-ui.js?v=2"></script><script src="assets/smart-maintenance-ui.js?v=0.9.10.1"></script><script src="assets/encrypted-transfer.js?v=0.9.10.1"></script><script type="module" src="assets/appcore-web-push.mjs"></script><script type="module" src="assets/appcore-web-registry.mjs"></script><script src="assets/garaj/data.js"></script><script src="assets/garaj-core.js?v=2"></script><script src="assets/vehicle-asset-delivery.js"></script><script src="assets/garaj/compact-preview.js"></script><script src="assets/garaj-ui.js?v=2"></script><script src="assets/garaj-pro-core.js"></script><script src="assets/tabloh-asset-manager.js"></script><script src="assets/vehicle-intake.js"></script><script src="assets/vehicle-library.js?v=3"></script><script src="assets/tabloh-garage-content.js?v=4"></script><script src="assets/garaj-pro-ui.js?v=3"></script><script src="assets/google-drive-session.js"></script><script src="assets/parking-log.js" defer></script><script src="assets/parking-ui.js?v=4" defer></script><script src="assets/drive-sync.js"></script><script src="assets/appcore-management.js?v=1"></script><script src="design-studio/core.js?v=10"></script><script src="design-studio/appearance-integration.js?v=2"></script><script src="assets/appearance-runtime.js?v=7"></script><script src="trips/trip-core.js?v=0.9.10.1"></script><script src="assets/obd-profile-store.js?v=5"></script><script src="assets/component-pilot-ui.js"></script><script src="assets/service-recovery.js"></script><script src="assets/receipt-image-ocr.js"></script><script src="assets/receipt-image-ui.js"></script><script src="assets/receipt-review.js"></script><script src="assets/native-platform.js"></script><script src="assets/app.js?v=source-smart-task"></script><!-- PWA service worker disabled in packaged Android app --><script type="module" src="assets/appcore-config.mjs"></script><script type="module" src="assets/appcore-maintenance.mjs"></script><script type="module" src="assets/appcore-release.mjs"></script><script type="module" src="assets/appcore-bulletin.mjs"></script><script type="module" src="assets/appcore-catalog.mjs"></script><script type="module" src="assets/appcore-pair.mjs"></script></body></html>
+ 
+ 
+--- a/android/tabloh_smart/src/main/assets/public/cockpit/index.html
++++ b/android/tabloh_smart/src/main/assets/public/cockpit/index.html
+@@ -1,7 +1,7 @@
+ <!doctype html>
+ <html lang="ar" dir="rtl">
+ <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'">
++<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'"><script src="/assets/webview-compat.js"></script>
+ <title>3al-Tabloh Smart Modes</title><link rel="stylesheet" href="drive-runtime.css"><script src="smart-mode-entry.js" defer></script></head>
+ <body><main class="cockpit-entry"><img src="../assets/studio/header-logo.webp" alt="3al-Tabloh" width="220"><p>جارٍ فتح الواجهة الجديدة… / Opening Smart Mode…</p><a href="../index.html#/home">العودة للتطبيق / Back to app</a></main></body>
+ </html>
+--- a/android/tabloh_smart/src/main/assets/public/cockpit/smart-services.html
++++ b/android/tabloh_smart/src/main/assets/public/cockpit/smart-services.html
+@@ -4,7 +4,7 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#071b2d">
+-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; media-src 'self' blob: https:; connect-src 'self' https://3al-tabloh-vehicle-library.pages.dev/vehicle-library/v1/ https://www.googleapis.com https://openidconnect.googleapis.com https://api.open-meteo.com https://photon.komoot.io https://tiles.openfreemap.org https://appcore-poc.dr-karimelshenawy.workers.dev https://tabloh-geoapify-routing.dr-karimelshenawy.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
++<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; media-src 'self' blob: https:; connect-src 'self' https://3al-tabloh-vehicle-library.pages.dev/vehicle-library/v1/ https://www.googleapis.com https://openidconnect.googleapis.com https://api.open-meteo.com https://photon.komoot.io https://tiles.openfreemap.org https://appcore-poc.dr-karimelshenawy.workers.dev https://tabloh-geoapify-routing.dr-karimelshenawy.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><script src="/assets/webview-compat.js"></script>
+ <script src="smart-mode-diagnostics.js?v=1"></script><link rel="stylesheet" href="../assets/startup-scenes.css?v=smart-entry-1"><title>Tabloh Smart Services</title>
+ <link rel="stylesheet" href="cockpit.css?v=1">
+ <link rel="stylesheet" href="obd-wifi.css?v=1">
+--- /dev/null
++++ b/tests/webview-compat.test.cjs
+@@ -0,0 +1,8 @@
++const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
++const root=path.join(__dirname,'../android'), base=path.join(root,'app/src/main/assets/public'), smart=path.join(root,'tabloh_smart/src/main/assets/public/cockpit');
++const guard=fs.readFileSync(path.join(base,'assets/webview-compat.js'),'utf8');
++const check=(missing, pathname='/index.html')=>{let redirected=[];let f=function(){};vm.runInNewContext(guard,{Object:{hasOwn:missing==='hasOwn'?undefined:f},String:{prototype:{replaceAll:missing==='replaceAll'?undefined:f}},Array:{prototype:{at:missing==='at'?undefined:f}},window:{location:{pathname,replace:url=>redirected.push(url)}}});return redirected};
++test('missing runtime API redirects to local compatibility recovery only',()=>{for(const m of ['hasOwn','replaceAll','at'])assert.deepEqual(check(m),['/webview-compat.html']);});
++test('modern WebView stays in app and recovery is non-looping',()=>{assert.deepEqual(check(null),[]);assert.deepEqual(check('hasOwn','/webview-compat.html'),[]);});
++test('all native base and Smart entry pages include the guard',()=>{for(const p of [path.join(base,'index.html'),path.join(smart,'index.html'),path.join(smart,'smart-services.html')])assert.match(fs.readFileSync(p,'utf8'),/<script src="\/assets\/webview-compat\.js"><\/script>/)});
++test('static recovery includes official update links and protects existing data',()=>{const html=fs.readFileSync(path.join(base,'webview-compat.html'),'utf8');assert.match(html,/script-src 'none'/);assert.match(html,/com.google.android.webview/);assert.match(html,/com.android.chrome/);assert.match(html,/لا تحذف التطبيق ولا تمسح بياناته/);assert.doesNotMatch(html,/<script\b/);});

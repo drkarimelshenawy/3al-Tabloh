@@ -1,5 +1,5 @@
 name: Tabloh 1.2.9 launch candidate (build and test only)
-run-name: Android 1.2.9 signed candidate - approved build and device smoke tests
+run-name: Android 1.2.9 signed candidate - WebView recovery and signed split retest
 on:
   push:
     branches: [fix/official-launch-candidate-1020900]
@@ -54,7 +54,7 @@ jobs:
           python3 .github/official-modular/prepare-launch-candidate.py "$SRC" "$GITHUB_WORKSPACE/official-config/config/appcore-google-services.json"
           cd "$SRC"
           node --check android/app/src/main/assets/public/assets/app.js
-          node --test tests/report-calendar-days.test.cjs tests/receipt-ocr-runtime-fix.test.cjs
+          node --test tests/report-calendar-days.test.cjs tests/receipt-ocr-runtime-fix.test.cjs tests/webview-compat.test.cjs
           node "$GITHUB_WORKSPACE/.github/official-modular/test-appcore-release-plan.mjs" "$SRC"
           mkdir -p "$RUNNER_TEMP/component-host-check"
           javac -d "$RUNNER_TEMP/component-host-check" android/app/src/main/java/com/altabloh/app/ComponentSpec.java android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java tests/java/ComponentReleaseHostCheck.java

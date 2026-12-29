@@ -38,3 +38,6 @@ assert not (root/'android/app/src/main/assets/public/assets/vendor/receipt-ocr/l
 
 subprocess.run([sys.executable,str(here/'prepare-official.py'),str(root),str(config)],check=True)
 subprocess.run([sys.executable,str(here/'apply-github-components-next.py'),str(root)],check=True)
+
+# Keep the existing Android minimum; recover explicitly on a genuinely unsupported WebView.
+apply('webview-compat.patch','28417292dac2c7dda6f5e6dfa3e22db273eb28c0e7a677b4e0dc7747d42152c9')
