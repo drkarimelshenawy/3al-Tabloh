@@ -31,9 +31,8 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 24 ]; then
   adb shell pidof "$PKG" | tee "$logbase/base-pid.txt"
   adb shell dumpsys activity activities > "$logbase/base-activities.txt"
   adb exec-out screencap -p > "$logbase/base.png"
-  adb shell uiautomator dump /sdcard/tabloh-qa-ui.xml > "$logbase/base-ui-command.txt" 2>&1
-  adb pull /sdcard/tabloh-qa-ui.xml "$logbase/base-ui.xml"
-  adb shell rm -f /sdcard/tabloh-qa-ui.xml
+  # Stock API24 UiAutomator has a system-process accessibility crash; use actual screenshots
+  # and OCR for all visual assertions instead, leaving the app unmodified.
   adb logcat -d -v threadtime > "$logbase/base-log.txt"
   fail_unexpected() {
     grep -E 'FATAL EXCEPTION|NoClassDefFoundError|NoSuchMethodError|NoSuchFieldError|VerifyError' "$1" | grep -vE ' I art +: Rejecting re-init on previously-failed class .*java.lang.NoClassDefFoundError: Failed resolution of: Landroid/webkit/TracingController;' > "$2" || true
@@ -94,9 +93,6 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 24 ]; then
     adb shell pidof "$PKG" | tee "$logbase/$label-pid.txt"
     adb shell dumpsys activity activities > "$logbase/$label-activities.txt"
     adb exec-out screencap -p > "$logbase/$label.png"
-    adb shell uiautomator dump /sdcard/tabloh-qa-ui.xml > "$logbase/$label-ui-command.txt" 2>&1 || true
-    adb pull /sdcard/tabloh-qa-ui.xml "$logbase/$label-ui.xml" || true
-    adb shell rm -f /sdcard/tabloh-qa-ui.xml
     adb logcat -d -v threadtime > "$logbase/$label-log.txt"
     fail_unexpected "$logbase/$label-log.txt" "$logbase/$label-linkage-errors.txt"
     adb shell cat "/data/user/0/$PKG/no_backup/smart-mode-events.txt" > "$logbase/$label-events.txt" || true
@@ -109,6 +105,23 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 24 ]; then
       echo "FAIL $label: neither readiness nor compatibility recovery observed"; exit 1
     fi
   done
+  # Verify non-destructive split removal and reinstall in the same disposable package,
+  # leaving the base and other modules installed (not uninstall/clear).
+  adb shell am force-stop "$PKG"
+  created=$(adb shell pm install-create -r -p "$PKG" | tr -d '\r')
+  printf '%s\n' "$created" | tee "$logbase/remove-ocr-create.txt"
+  session=$(printf '%s\n' "$created" | sed -n 's/.*\[\([0-9][0-9]*\)\].*/\1/p')
+  test -n "$session"
+  adb shell pm install-remove "$session" receipt_ocr | tee "$logbase/remove-ocr-write.txt"
+  result=$(adb shell pm install-commit "$session" 2>&1 | tr -d '\r') || true
+  printf '%s\n' "$result" | tee "$logbase/remove-ocr-commit.txt"
+  adb logcat -d -v threadtime > "$logbase/remove-ocr-log.txt"
+  printf '%s\n' "$result" | grep -q '^Success'
+  adb shell pm path "$PKG" | tee "$logbase/after-remove-ocr-paths.txt"
+  ! grep -q receipt_ocr "$logbase/after-remove-ocr-paths.txt"
+  for split in base.apk tabloh_smart navigation; do grep -q "$split" "$logbase/after-remove-ocr-paths.txt"; done
+  install_split_legacy receipt_ocr "$HOST/receipt_ocr/receipt_ocr.apk"
+  echo 'PASS API24 stock provider: remove/reinstall OCR without removing base or other splits'
   echo 'PASS API24 compatibility-only smoke: old-provider recovery + signed module install + native entry probes; not full UI support'
   exit 0
 fi

@@ -1,4 +1,4 @@
-name: Tabloh 1.2.9 signed artifact Android 7 verification
+name: Tabloh 1.2.9 Android 7 install and removal verification
 on:
   push:
     branches: [fix/official-launch-candidate-1020900]
