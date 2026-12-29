@@ -2,7 +2,7 @@
 """Extract and verify signed on-demand APKs, ABI-specific navigation, and catalogs."""
 import sys,zipfile,pathlib,tempfile,subprocess,os,json,hashlib,re,shutil
 apks,ks,recipe,out=map(pathlib.Path,sys.argv[1:5])
-package='com.altabloh.app'; version='1.2.8'; code=1020800
+package='com.altabloh.app'; version='1.2.9'; code=1020900
 signer='d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3'
 buildtools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/36.0.0'
 out.mkdir(parents=True,exist_ok=True); host=out/'components'/'release'/f'v{code}'

@@ -2,7 +2,7 @@
 """Apply official identity to the exact approved modular checkpoint. Never read private keys."""
 import json,sys,re,pathlib
 root=pathlib.Path(sys.argv[1]); config=pathlib.Path(sys.argv[2])
-official='com.altabloh.app'; qa=official+'.driveqa.smart.shared.passenger'; version='1.2.8'; code='1020800'
+official='com.altabloh.app'; qa=official+'.driveqa.smart.shared.passenger'; version='1.2.9'; code='1020900'
 android=root/'android'; app=android/'app'; public=app/'src/main/assets/public'
 cfg=json.loads(config.read_text())
 assert cfg['project_info']['project_number']=='316863421809'
@@ -68,6 +68,11 @@ for p in [root/'package.json',root/'package-lock.json']:
  d=json.loads(p.read_text());assert d['version']=='1.2.5';d['version']=version
  if '' in d.get('packages',{}):d['packages']['']['version']=version
  p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+# Display the same version in the HTML tab, manifest, and runtime.
+index=public/'index.html'
+html=index.read_text()
+assert html.count('<title>3al-Tabloh v1.2.4</title>')==1
+index.write_text(html.replace('<title>3al-Tabloh v1.2.4</title>','<title>3al-Tabloh v'+version+'</title>',1))
 # Fail hard on a leftover QA identity inside compiled Android sources/assets.
 for p in (android).rglob('*'):
  if p.is_file() and p.suffix in {'.java','.kt','.xml','.gradle','.json','.cjs','.js','.mjs','.html','.properties'} and p.stat().st_size<8_000_000:

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$1"
-BASE="$ROOT/3al-Tabloh-1.2.8.apk"
-HOST="$ROOT/components/release/v1020800"
+BASE="$ROOT/3al-Tabloh-1.2.9.apk"
+HOST="$ROOT/components/release/v1020900"
 PKG=com.altabloh.app
 mkdir -p "$ROOT/smoke"
 # This script runs only on the disposable CI emulator, never a customer's phone.
@@ -16,6 +16,16 @@ adb install "$BASE"
 adb shell am start -W -n "$PKG/.MainActivity"
 sleep 10
 adb shell dumpsys activity activities > "$ROOT/smoke/base-activities.txt"
+adb shell pm path "$PKG" > "$ROOT/smoke/base-paths.txt"
+test "$(grep -c '^package:' "$ROOT/smoke/base-paths.txt")" = 1
+adb shell pidof "$PKG" | tee "$ROOT/smoke/base-pid.txt"
+grep -E 'mResumedActivity|topResumedActivity' "$ROOT/smoke/base-activities.txt" | grep -q 'com.altabloh.app/.MainActivity'
+adb logcat -d -v threadtime > "$ROOT/smoke/base-log.txt"
+if grep -E 'FATAL EXCEPTION|NoClassDefFoundError|NoSuchMethodError|NoSuchFieldError|VerifyError' "$ROOT/smoke/base-log.txt" | grep -q .; then
+  echo "Fatal/linkage errors in clean base launch"; exit 1
+fi
+adb exec-out screencap -p > "$ROOT/smoke/base.png"
+echo "PASS base: clean install and entry without any optional splits"
 adb shell am force-stop "$PKG"
 # Install same signed base and independent optional modules as production.
 adb install-multiple -r "$BASE" "$HOST/tabloh_smart/tabloh_smart.apk" "$HOST/receipt_ocr/receipt_ocr.apk" "$HOST/navigation/x86_64/navigation.apk"

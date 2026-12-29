@@ -35,7 +35,7 @@ def package_check(base,apk,mods):
     return {'definitions':len(sd),'asset_count':assets(SRC,apk,mods),'unresolved_internal':unresolved,'duplicate_definitions':len(bd&sd)}
 
 SRC=pathlib.Path(sys.argv[1]);out=pathlib.Path(sys.argv[2])
-base=out/'3al-Tabloh-1.2.8.apk';host=out/'components/release/v1020800'
+base=out/'3al-Tabloh-1.2.9.apk';host=out/'components/release/v1020900'
 report={'base':{'definitions':len(link.dex_classes(base)[0]),'asset_count':assets(SRC,base,['app'])},'modules':{}}
 for p in sorted(host.rglob('*.apk')):
     mod='navigation' if p.name=='navigation.apk' else p.stem
@@ -60,7 +60,9 @@ for p in sorted(host.rglob('*.apk')):
 
 old=json.loads((HERE/'official-1020800-base-fingerprint.json').read_text())
 actual=code_payload(base)
-report['base_payload_compatible']=actual==old
+report['base_payload_matches_1_2_8']=actual==old
+# A new version intentionally changes base DEX/manifest; never present equality
+# to the old base as a condition for successful in-place Android upgrade.
 report['base_payload_differences']=sorted(k for k in set(actual)|set(old) if actual.get(k)!=old.get(k))
 (out/'RELEASE-CONTENT-AUDIT.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

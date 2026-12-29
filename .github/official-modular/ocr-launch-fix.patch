@@ -1,0 +1,168 @@
+--- a/android/app/src/main/assets/public/assets/receipt-image-ocr.js
++++ b/android/app/src/main/assets/public/assets/receipt-image-ocr.js
+@@ -9,7 +9,7 @@
+  const url=p=>new URL(p,base).href;
+  let busy=false;
+  async function recognize(file,{language='both',rotation=0}={}){
+-  const languages=language==='ar'?['ara']:language==='en'?['eng']:language==='both'?['ara','eng']:null;
++  const languages=language==='ar'?['ara']:language==='ar-indic'?['ArabicIndic']:language==='en'?['eng']:language==='both'?['ara','eng']:null;
+   if(!languages||![0,90,180,270].includes(rotation))throw Error('ocr-options-invalid');
+   if(rotation!==0&&typeof rotateImage!=='function')throw Error('ocr-rotation-unavailable');
+   if(busy)throw Error('ocr-busy');
+--- a/android/app/src/main/assets/public/assets/receipt-image-ui.js
++++ b/android/app/src/main/assets/public/assets/receipt-image-ui.js
+@@ -47,25 +47,50 @@
+  const select=(caption,choices)=>{const label=doc.createElement('label'),control=doc.createElement('select');label.textContent=caption;
+   for(const [value,name] of choices){const item=doc.createElement('option');item.value=value;item.textContent=name;control.append(item)}
+   label.append(control);settings.append(label);return control};
+- const lang=select(t('لغة الفاتورة','Receipt language'),[['both',t('عربي وإنجليزي','Arabic + English')],['ar',t('عربي','Arabic')],['en',t('إنجليزي','English')]]);
++ const lang=select(t('لغة الفاتورة','Receipt language'),[['both',t('عربي وإنجليزي','Arabic + English')],['ar',t('عربي','Arabic')],['en',t('إنجليزي','English')],['ar-indic',t('عربي بأرقام ١٢٣ (تجريبي)','Arabic-Indic digits (experimental)')]]);
+  const rotation=select(t('تدوير الصورة','Rotate image'),[['0',t('بدون تدوير','No rotation')],['90',t('٩٠° يمين','90° clockwise')],['180','180°'],['270',t('٩٠° يسار','90° counterclockwise')]]);
+- panel.append(settings,button,picker,status);
+- let rev=0;
++ // OCR output is staged apart from the user's text; no overwrite until compared with the original.
++ const review=doc.createElement('div'),warning=doc.createElement('p'),sourceLabel=doc.createElement('p'),sourceImage=doc.createElement('img'),candidate=doc.createElement('textarea'),confirmLabel=doc.createElement('label'),confirmed=doc.createElement('input'),use=doc.createElement('button'),cancel=doc.createElement('button');
++ review.hidden=true;review.className='receipt-ocr-review';sourceLabel.textContent=t('الصورة الأصلية','Original image');
++ sourceImage.alt=sourceLabel.textContent;sourceImage.style.cssText='display:block;max-width:100%;max-height:360px;object-fit:contain;margin:0 auto';
++ warning.textContent=t('القراءة الآلية قد تخطئ في الأرقام أو ترتيبها أو العلامة العشرية، حتى لو بدا النص صحيحًا. صحّح النص أدناه من الصورة قبل نقله.','OCR may misread numbers, their order, or decimal marks even when the text looks plausible. Correct the text below from the image before applying.');
++ candidate.rows=6;candidate.maxLength=12000;candidate.setAttribute('aria-label',t('النص المقروء للمراجعة والتصحيح','Recognized text for review and correction'));
++ confirmed.type='checkbox';confirmLabel.append(confirmed,doc.createTextNode(t(' قارنت الأرقام وعلامات الفصل بالصورة الأصلية وصححت النص',' I compared the digits and separators with the original and corrected the text')));
++ use.type=cancel.type='button';use.disabled=true;use.textContent=t('استخدم النص بعد المراجعة','Use reviewed text');cancel.textContent=t('تجاهل القراءة','Discard reading');
++ review.append(warning,sourceLabel,sourceImage,candidate,confirmLabel,use,cancel);panel.append(settings,button,picker,status,review);
++ let rev=0,reviewRev=-1,reviewAbort=null,reviewObserver=null,imageURL=null,pendingFile=null;
+  const runtimeSafe=()=>form.isConnected&&!form.dataset.saving&&panel.open&&!doc.hidden&&doc.body?.dataset.drivingSafety!=='active'&&!doc.documentElement.dataset.managedCockpitBlocked&&!['drive','autohome'].includes(doc.body?.dataset.runtime);
+- const messages={reading:t('جارٍ قراءة الصورة محليًا…','Reading image locally…'),discarded:t('تم تجاهل القراءة لتغيّر حالة النموذج.','Reading discarded because the form changed.'),empty:t('لم يظهر نص صالح. حاول بصورة أوضح.','No readable text. Try a clearer image.'),ready:t('تمت القراءة. راجع الأرقام والنص مع الفاتورة الأصلية ثم استخرج الحقول. لن يتم الحفظ تلقائيًا.','Read complete. Check numbers and text against the original receipt, then extract fields. Nothing is saved automatically.'),error:t('تعذرت قراءة الصورة. جرّب لغة الفاتورة أو تدويرها أو أدخل النص يدويًا.','Image recognition failed. Try the receipt language, rotate it, or enter text manually.'),'ocr-image-invalid':t('اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز ١٢ ميجا.','Choose a JPG, PNG or WebP image up to 12 MB.'),'ocr-image-size':t('الصورة كبيرة جدًا؛ استخدم صورة أصغر (حتى ٢٤ ميجابكسل).','Image too large; use an image up to 24 megapixels.'),'ocr-image-decode':t('ملف الصورة غير قابل للقراءة. جرّب صورة أخرى.','Image file could not be decoded. Try another image.'),'ocr-image-rotation':t('تعذر تدوير الصورة. دوّرها في المعرض وحاول مرة أخرى.','Unable to rotate this image. Rotate it in your gallery and try again.'),'ocr-timeout':t('استغرقت القراءة وقتًا طويلاً. جرّب صورة أوضح أو أصغر.','Recognition took too long. Try a clearer or smaller image.'),'ocr-module-unavailable':t('حزمة قراءة الفواتير غير متاحة. افتح مركز التنزيلات من القائمة الجانبية وثبّتها أولًا.','Receipt recognition package is unavailable. Install it in Download Center from the side menu first.')};
+- const controller=createController({recognize:async(f,options)=>{if(!(await prepare()))throw Error('ocr-module-unavailable');return engine.recognize(f,options)},safe:runtimeSafe,revision:()=>rev,readText:()=>input.value,writeText:text=>{input.value=text;input.dispatchEvent(new win.Event('input',{bubbles:true}));},onState:state=>{if(state==='idle'){button.disabled=lang.disabled=rotation.disabled=false;return;}if(state==='reading')button.disabled=lang.disabled=rotation.disabled=true;status.textContent=messages[state]||'';}});
+- input.addEventListener('input',()=>{rev++});
++ const messages={reading:t('جارٍ قراءة الصورة محليًا…','Reading image locally…'),discarded:t('تم تجاهل القراءة لتغيّر حالة النموذج.','Reading discarded because the form changed.'),empty:t('لم يظهر نص صالح. حاول بصورة أوضح.','No readable text. Try a clearer image.'),ready:t('تمت القراءة الأولية. قارن وصحّح النص قبل نقله. النص السابق محفوظ دون تغيير.','Initial reading complete. Compare and correct before applying. Existing text is unchanged.'),error:t('تعذرت قراءة الصورة. جرّب لغة الفاتورة أو تدويرها أو أدخل النص يدويًا.','Image recognition failed. Try the receipt language, rotate it, or enter text manually.'),'ocr-image-invalid':t('اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز ١٢ ميجا.','Choose a JPG, PNG or WebP image up to 12 MB.'),'ocr-image-size':t('الصورة كبيرة جدًا؛ استخدم صورة أصغر (حتى ٢٤ ميجابكسل).','Image too large; use an image up to 24 megapixels.'),'ocr-image-decode':t('ملف الصورة غير قابل للقراءة. جرّب صورة أخرى.','Image file could not be decoded. Try another image.'),'ocr-image-rotation':t('تعذر تدوير الصورة. دوّرها في المعرض وحاول مرة أخرى.','Unable to rotate this image. Rotate it in your gallery and try again.'),'ocr-timeout':t('استغرقت القراءة وقتًا طويلاً. جرّب صورة أوضح أو أصغر.','Recognition took too long. Try a clearer or smaller image.'),'ocr-module-unavailable':t('حزمة قراءة الفواتير غير متاحة. افتح مركز التنزيلات من القائمة الجانبية وثبّتها أولًا.','Receipt recognition package is unavailable. Install it in Download Center from the side menu first.')};
++ const releaseImage=()=>{if(imageURL){win.URL.revokeObjectURL(imageURL);imageURL=null;}};
++ const clearReview=()=>{reviewAbort?.abort();reviewAbort=null;reviewObserver?.disconnect();reviewObserver=null;releaseImage();sourceImage.removeAttribute('src');candidate.value='';confirmed.checked=false;use.disabled=true;review.hidden=true;reviewRev=-1;};
++ const updateReview=()=>{use.disabled=review.hidden||!confirmed.checked||!candidate.value.trim()||candidate.value.length>12000||reviewRev!==rev||!runtimeSafe();};
++ const stageReview=text=>{
++  clearReview();candidate.value=text;reviewRev=rev;review.hidden=false;
++  // Blob URL exists only while this local review is visible.
++  if(pendingFile){imageURL=win.URL.createObjectURL(pendingFile);sourceImage.src=imageURL;}
++  reviewAbort=new win.AbortController();const opts={signal:reviewAbort.signal};
++  win.addEventListener('pagehide',clearReview,opts);win.addEventListener('tabloh-before-vehicle-change',clearReview,opts);win.addEventListener('tabloh-active-vehicle',clearReview,opts);
++  win.addEventListener('tabloh-speed',ev=>{if(Number.isFinite(ev.detail?.kmh)&&ev.detail.kmh>2)clearReview()},opts);
++  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearReview()},opts);panel.addEventListener('toggle',()=>{if(!panel.open)clearReview()},opts);
++  if(typeof win.MutationObserver==='function'){reviewObserver=new win.MutationObserver(()=>{if(!runtimeSafe())clearReview()});reviewObserver.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-runtime','data-driving-safety','data-saving']});reviewObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['data-managed-cockpit-blocked']});}
++  updateReview();
++ };
++ candidate.addEventListener('input',()=>{confirmed.checked=false;updateReview();});
++ confirmed.addEventListener('change',updateReview);cancel.addEventListener('click',clearReview);
++ use.addEventListener('click',()=>{if(review.hidden||!confirmed.checked||reviewRev!==rev||!runtimeSafe()||controller.busy())return;const text=candidate.value.trim();if(!text||text.length>12000)return;clearReview();input.value=text;input.dispatchEvent(new win.Event('input',{bubbles:true}));status.textContent=t('تم نقل النص المراجع. يمكنك الآن استخراج الحقول ثم مراجعتها قبل الحفظ.','Reviewed text copied. You may now extract and review fields before saving.');});
++ const controller=createController({recognize:async(f,options)=>{if(!(await prepare()))throw Error('ocr-module-unavailable');return engine.recognize(f,options)},safe:runtimeSafe,revision:()=>rev,readText:()=>input.value,writeText:stageReview,onState:state=>{if(state==='idle'){button.disabled=lang.disabled=rotation.disabled=false;return;}if(state==='reading')button.disabled=lang.disabled=rotation.disabled=true;status.textContent=messages[state]||'';}});
++ input.addEventListener('input',()=>{rev++;if(!review.hidden)clearReview()});
+  button.addEventListener('click',()=>{if(!runtimeSafe()||controller.busy())return;picker.click()});
+  picker.addEventListener('change',async()=>{
+   const file=picker.files?.[0];picker.value='';if(!file||!runtimeSafe()||controller.busy())return;
+-  const abort=new AbortController();const opts={signal:abort.signal};
++  clearReview();pendingFile=file;const abort=new AbortController();const opts={signal:abort.signal};
+   const invalidate=()=>controller.invalidate();
+   win.addEventListener('pagehide',invalidate,opts);win.addEventListener('tabloh-before-vehicle-change',invalidate,opts);win.addEventListener('tabloh-active-vehicle',invalidate,opts);
+   win.addEventListener('tabloh-speed',ev=>{if(Number.isFinite(ev.detail?.kmh)&&ev.detail.kmh>2)invalidate()},opts);
+   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)invalidate()},opts);
+   panel.addEventListener('toggle',()=>{if(!panel.open)invalidate()},opts);
+   let observer; if(typeof win.MutationObserver==='function'){observer=new win.MutationObserver(()=>{if(!runtimeSafe())invalidate()});observer.observe(doc.body,{attributes:true,attributeFilter:['data-runtime','data-driving-safety']});observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-managed-cockpit-blocked']});}
+-  try{await controller.run(file,{language:lang.value,rotation:Number(rotation.value)})}finally{observer?.disconnect();abort.abort();}
++  try{await controller.run(file,{language:lang.value,rotation:Number(rotation.value)})}finally{pendingFile=null;observer?.disconnect();abort.abort();}
+  });
+  return true;
+ }
+--- a/android/app/src/main/assets/public/assets/receipt-review.js
++++ b/android/app/src/main/assets/public/assets/receipt-review.js
+@@ -1,7 +1,7 @@
+ /* Local receipt text review. Optional local OCR supplies reviewed text; this module never uploads it. */
+ (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.TablohReceiptReview=api})(globalThis,function(){
+ 'use strict';
+-function normalize(s){return String(s).normalize('NFKC').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[أإآ]/g,'ا').replace(/[\u064B-\u065F\u0670\u0640\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'').replace(/٫/g,'.').replace(/٬/g,',').trim().toLowerCase()}
++function normalize(s){return String(s).normalize('NFKC').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[أإآ]/g,'ا').replace(/ی/g,'ي').replace(/ک/g,'ك').replace(/[\u064B-\u065F\u0670\u0640\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'').replace(/٫/g,'.').replace(/٬/g,',').trim().toLowerCase()}
+ function number(raw,max,decimals){const s=String(raw).trim();if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s))return null;const plain=s.replace(/,/g,'');if((plain.split('.')[1]||'').length>decimals)return null;const n=Number(plain);return Number.isFinite(n)&&n>0&&n<=max?n:null}
+ function date(raw){const m=raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/)||raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(!m)return null;const [y,mo,d]=m[1].length===4?[+m[1],+m[2],+m[3]]:[+m[3],+m[2],+m[1]];if(y<2000||y>2100)return null;const dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):null}
+ const aliases={amount:['grand total','total amount','amount paid','total due','total','الاجمالي','اجمالي','الاجمالى','اجمالى','المبلغ المدفوع','صافي المبلغ','المجموع الكلي'],price:['unit price','price per liter','price per litre','price per unit','سعر اللتر','سعر الوحدة'],quantity:['quantity','liters','litres','volume','الكمية','الكميه','عدد اللترات'],date:['invoice date','receipt date','date','تاريخ الفاتورة','تاريخ الفاتوره','التاريخ']};
+@@ -10,7 +10,7 @@
+ if(line.startsWith(label)){const suffix=line.slice(label.length);if(!/^(?:\s+|[:=]|$)/.test(suffix))continue;value=suffix.replace(/^[\s:=]+/,'').trim()}
+ else if(line.endsWith(label)){const prefix=line.slice(0,-label.length);if(!/[:=]\s*$/.test(prefix))continue;value=prefix.replace(/[:=]\s*$/,'').trim()}
+ else continue;
+-if(key==='date'){value=date(value)}else{value=value.replace(/\s*(?:egp|جنيه(?: مصري)?|ج\.?م\.?|l|liters|litres|لتر|لترات|kwh|m3|م3)$/i,'').replace(/^(?:egp|جنيه(?: مصري)?|ج\.?م\.?)\s+/i,'').trim();value=number(value,key==='amount'?9999999.99:key==='price'?99999:100000,key==='amount'?2:4)}if(mixedDigitToken(line0))uncertain.add(key);else if(value!==null)(candidates[key]??=new Set()).add(value);break}}}const fields={},ambiguous=[...uncertain];for(const [k,set] of Object.entries(candidates)){if(uncertain.has(k))continue;if(set.size===1)fields[k]=[...set][0];else ambiguous.push(k)}return {fields,ambiguous}}
++if(key==='date'){value=date(value)}else{value=value.replace(/\s*(?:egp|جنيه(?: مصري)?|ج\.?م\.?|l|liters|litres|لتر|لترات|kwh|m3|م3)$/i,'').replace(/^(?:egp|جنيه(?: مصري)?|ج\.?م\.?)\s+/i,'').trim();value=number(value,key==='amount'?9999999.99:key==='price'?99999:100000,key==='amount'?2:4)}if(mixedDigitToken(line0)||value===null)uncertain.add(key);else(candidates[key]??=new Set()).add(value);break}}}const fields={},ambiguous=[...uncertain];for(const [k,set] of Object.entries(candidates)){if(uncertain.has(k))continue;if(set.size===1)fields[k]=[...set][0];else ambiguous.push(k)}return {fields,ambiguous}}
+ function attach(form,{kind='expense',language='ar'}={}){if(!form||form.dataset.receiptReview)return;form.dataset.receiptReview='1';const doc=form.ownerDocument,en=language==='en',t=(ar,eng)=>en?eng:ar;const node=(tag,txt)=>{const x=doc.createElement(tag);if(txt)x.textContent=txt;return x};
+ const panel=node('details');panel.className='panel';panel.append(node('summary',t('مراجعة نص الفاتورة','Review receipt text')),node('p',t('الصق نصًا من فاتورة أو من تطبيق قراءة الصور. استخراج النص من الصورة نفسها غير متاح هنا. راجع الحقول قبل نقلها؛ لا يتم الحفظ تلقائيًا.','Paste receipt text or text from an OCR app. Image recognition is not available here. Review fields before applying; nothing is saved automatically.')));
+ const input=node('textarea');input.maxLength=12000;input.rows=4;input.setAttribute('aria-label',t('نص الفاتورة','Receipt text'));const read=node('button',t('استخراج الحقول','Extract fields'));read.type='button';const result=node('div');result.setAttribute('aria-live','polite');panel.append(input,read,result);
+--- a/android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr/README.md
++++ b/android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr/README.md
+@@ -4,3 +4,12 @@
+ OCR staging archive, bundled as raw .traineddata files (gzip: false).
+ All runtime paths are relative to the app origin. No CDN or recognition API.
+ Licenses and bundled dependency notices are alongside these files.
++
++Experimental Arabic-Indic alternative (not the default or a guaranteed number reader):
++lang/ArabicIndic.traineddata is a compact derivative of Tesseract tessdata_fast
++script/Arabic.traineddata at commit 9f875fb8194767ea22a0018072ba8d3ebf3939cc.
++See licenses/ArabicIndic-model.txt for provenance, modification and reproduction.
++The standard ara/eng models are unchanged. This alternative knows all ten
++Arabic-Indic digits (which standard ara does not), but may still confuse digits,
++letters and punctuation. Every image result needs source-image/text review;
++never infer missing digits or apply the result automatically.
+--- a/android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr/SHA256SUMS
++++ b/android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr/SHA256SUMS
+@@ -1,5 +1,6 @@
+ 10fff78484067759c43028a02a72d76d0b90eb17302bb23b58a9ec5410bc928b  tesseract.min.js
+ 38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842  worker.min.js
+ 775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687  core/tesseract-core-lstm.wasm.js
+-60a0bbe2038fe0418f37fd78182c543317b2fb69358e803984383a81bc4a0ad1  lang/ara.traineddata.gz
+-2a66ec904bc0e7657b27e200a874c01e1bc8a58b756cbbaa9afbae736fa50edc  lang/eng.traineddata.gz
++e3206d3dc87fd50c24a0fb9f01838615911d25168f4e64415244b67d2bb3e729  lang/ara.traineddata
++7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  lang/eng.traineddata
++f5395d9306c26b65df132a61c0903a1439e15b5697afc0a36374ae504ae2324d  lang/ArabicIndic.traineddata
+diff --git a/android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr/licenses/ArabicIndic-model.txt b/android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr/licenses/ArabicIndic-model.txt
+new file mode 100644
+--- /dev/null
++++ b/android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr/licenses/ArabicIndic-model.txt
+@@ -0,0 +1,17 @@
++ArabicIndic.traineddata — modified Apache-2.0 licensed model.
++Upstream: Tesseract OCR tessdata_fast, script/Arabic.traineddata
++Pinned revision: 9f875fb8194767ea22a0018072ba8d3ebf3939cc
++https://github.com/tesseract-ocr/tessdata_fast/blob/9f875fb8194767ea22a0018072ba8d3ebf3939cc/script/Arabic.traineddata
++Upstream SHA-256: 47c262ac4e843c024df87ffa1363b77a821a843c069c71ef7650f4d2ecfea1e8
++Upstream notices: tessdata-fast-copyright.txt. License: Apache-2.0.txt.
++Modification: retained original LSTM weights, recoder, unicharset, punctuation DAWG
++and version. Removed the large general word DAWG and number DAWG to keep the
++optional offline feature compact. No guessed digit substitutions or model retraining.
++Reproduce in a scratch directory using Tesseract 5.5.0:
++  curl -fL https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/9f875fb8194767ea22a0018072ba8d3ebf3939cc/script/Arabic.traineddata -o upstream.traineddata
++  echo '47c262ac4e843c024df87ffa1363b77a821a843c069c71ef7650f4d2ecfea1e8  upstream.traineddata' | sha256sum -c -
++  combine_tessdata -u upstream.traineddata unpack.
++  for part in lstm lstm-unicharset lstm-recoder lstm-punc-dawg version; do cp "unpack.$part" "ArabicIndic.$part"; done
++  combine_tessdata ArabicIndic.
++  sha256sum ArabicIndic.traineddata
++Result SHA-256: f5395d9306c26b65df132a61c0903a1439e15b5697afc0a36374ae504ae2324d
+--- a/tests/component-pilot.test.cjs
++++ b/tests/component-pilot.test.cjs
+@@ -1,7 +1,7 @@
+ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+ const p='android/app/src/main/assets/public',feature='android/receipt_ocr/src/main/assets/public/assets/vendor/receipt-ocr';
+ test('real OCR engine and both languages live only in optional dynamic feature',()=>{
+- for(const name of ['tesseract.min.js','worker.min.js','core/tesseract-core-lstm.wasm.js','lang/ara.traineddata','lang/eng.traineddata']){
++ for(const name of ['tesseract.min.js','worker.min.js','core/tesseract-core-lstm.wasm.js','lang/ara.traineddata','lang/eng.traineddata','lang/ArabicIndic.traineddata']){
+   assert.ok(fs.existsSync(feature+'/'+name));assert.ok(!fs.existsSync(p+'/assets/vendor/receipt-ocr/'+name))
+  }
+  assert.match(fs.readFileSync('android/receipt_ocr/src/main/AndroidManifest.xml','utf8'),/<dist:on-demand\s*\/>/);
+--- a/tests/receipt-ocr-runtime-fix.test.cjs
++++ b/tests/receipt-ocr-runtime-fix.test.cjs
+@@ -30,3 +30,14 @@
+  assert.equal(review.extract('الإجمالي: ١١٥٠ جنيه').fields.amount,1150);
+  assert.equal(review.extract('الإجمالي: 1150 جنيه').fields.amount,1150);
+ });
++
++test('Arabic-Indic experimental mode requests only the local extended model',async()=>{
++ const engine=ocr.create({baseURL:'https://localhost/assets/vendor/receipt-ocr/',decode:async()=>({width:10,height:20}),createWorker:async(langs,oem,opts)=>{assert.deepEqual(langs,['ArabicIndic']);assert.equal(opts.gzip,false);assert.equal(opts.langPath,'https://localhost/assets/vendor/receipt-ocr/lang/');return {recognize:async()=>({data:{text:'الإجمالي ٣٤٩٫٧٥ جنيه'}}),terminate(){}}}});
++ assert.equal(await engine.recognize(file,{language:'ar-indic'}),'الإجمالي ٣٤٩٫٧٥ جنيه');
++});
++test('extended model preserves literal digit scripts and parser rejects uncertain OCR fields',()=>{
++ assert.equal(review.extract('الإجمالي ۳٤۹٫۷۵ جنیه').fields.amount,349.75);
++ assert.deepEqual(review.extract('الإجمالي هلا,ةع جنيه\nTotal: 250 EGP'),{fields:{},ambiguous:['amount']});
++ assert.deepEqual(review.extract('الإجمالي ۳٤۹,۷۵ جنيه'),{fields:{},ambiguous:['amount']}); // decimal punctuation must be confirmed/corrected.
++ assert.deepEqual(review.extract('الإجمالي ۰, جنيه'),{fields:{},ambiguous:['amount']});
++});

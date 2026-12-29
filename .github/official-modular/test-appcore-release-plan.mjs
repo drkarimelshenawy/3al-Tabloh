@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+const src=path.resolve(process.argv[2]);
+const {readSimpleRelease}=await import(pathToFileURL(path.join(src,'android/app/src/main/assets/public/assets/appcore-release.mjs')));
+const sha='a'.repeat(64), signer='d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3';
+const record={schemaVersion:2,projectId:'altabloh',platform:'android',channel:'production',state:'published',revision:17,versionName:'1.2.9',versionCode:1020900,availableAt:0,mandatoryAt:0,minimumVersion:0,mode:'optional',stopped:false,sha256:sha,signerSha256:signer,size:24100000,url:'https://github.com/drkarimelshenawy/AppCore/releases/download/appcore-altabloh-'+sha+'/signed.apk'};
+const response=r=>async()=>({ok:true,status:200,json:async()=>({fields:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='number'?{integerValue:String(v)}:typeof v==='boolean'?{booleanValue:v}:{stringValue:v}]))})});
+assert.equal((await readSimpleRelease(1020800,{fetchImpl:response(record)})).kind,'available');
+assert.equal((await readSimpleRelease(1000908,{fetchImpl:response(record)})).kind,'available');
+assert.equal((await readSimpleRelease(1020900,{fetchImpl:response(record)})).kind,'none');
+assert.equal((await readSimpleRelease(1020800,{fetchImpl:response({...record,stopped:true})})).kind,'none');
+await assert.rejects(readSimpleRelease(1020800,{fetchImpl:response({...record,url:'https://github.com/drkarimelshenawy/Tabloh-Components/releases/download/v1020900/base.apk'})}),/Invalid SIMPLE APK URL/);
+await assert.rejects(readSimpleRelease(1020800,{fetchImpl:response({...record,mode:'required'})}),/Verified native update required/);
+assert.equal((await readSimpleRelease(1020800,{fetchImpl:response({...record,availableAt:Date.now()+60000})})).kind,'none');
+console.log('7 AppCore optional-release compatibility tests passed (synthetic record only).');

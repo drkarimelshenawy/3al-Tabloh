@@ -1,0 +1,175 @@
+--- a/android/app/src/main/assets/public/assets/app.js
++++ b/android/app/src/main/assets/public/assets/app.js
+@@ -501,7 +501,7 @@
+  return aggregate(cycles,'estimated');
+ }
+ 
+-async function data(v){const [fuels,maint,exp,docs,inc,odos]=await dataServices.vehicleRows(v.id,['fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','odometerReadings']);const monthly=financialMetrics({fuels,maint,exp,docs,inc},TablohCore.periodStart('month')).total;let fuelMetrics=await fuelConsumptionMetrics(v,fuels,odos),consumption=fuelMetrics.kmPerL;return{fuels,odos,maint,smartMaint:await smartMaintenancePlans(v,maint),exp,docs,inc,monthly,consumption,fuelMetrics}}
++async function data(v){const [fuels,maint,exp,docs,inc,odos]=await dataServices.vehicleRows(v.id,['fuelEntries','maintenanceEntries','expenseEntries','documents','incidents','odometerReadings']);const monthly=TablohCore.recordedVehicleReport(v.id,{fuels,maint,exp,docs,inc},TablohCore.periodStart('month')).finances.total;let fuelMetrics=await fuelConsumptionMetrics(v,fuels,odos),consumption=fuelMetrics.kmPerL;return{fuels,odos,maint,smartMaint:await smartMaintenancePlans(v,maint),exp,docs,inc,monthly,consumption,fuelMetrics}}
+ function dueInfo(v,d){let vals=[];if(d.expiryDate)vals.push((new Date(d.expiryDate)-new Date())/864e5);if(d.nextDueOdometer)vals.push((d.nextDueOdometer-v.currentOdometer)/50);if(!vals.length)return null;let m=Math.min(...vals);return m<0?'متأخر':m<7?'مستحق قريبا':'سليم'}
+ function carArt(){return `<svg class="car-svg" viewBox="0 0 320 150" aria-hidden="true"><defs><linearGradient id="cg" x1="0" x2="1"><stop stop-color="#5e6875"/><stop offset=".55" stop-color="#c8d0d8"/><stop offset="1" stop-color="#687482"/></linearGradient><linearGradient id="win" x1="0" x2="1"><stop stop-color="#172b42"/><stop offset="1" stop-color="#587086"/></linearGradient></defs><path d="M45 91c9-20 24-34 48-40l49-12c28-7 56-2 78 14l30 22 28 8c12 4 18 12 18 24v12H25v-10c0-10 7-16 20-18z" fill="url(#cg)"/><path d="M101 55l43-10c24-6 48-2 68 12l20 15H84z" fill="url(#win)"/><path d="M156 46v27M82 76h154" stroke="#e9eef4" stroke-width="3" opacity=".8"/><circle cx="83" cy="118" r="25" fill="#152333"/><circle cx="83" cy="118" r="12" fill="#aab5c0"/><circle cx="247" cy="118" r="25" fill="#152333"/><circle cx="247" cy="118" r="12" fill="#aab5c0"/><path d="M29 101h35M272 97h20" stroke="#eef7ff" stroke-width="5" stroke-linecap="round"/><path d="M46 88h229" stroke="#566270" stroke-width="3" opacity=".6"/></svg>`}
+ // Home artwork is optional: never reserve the old full-width hero for an unavailable image.
+@@ -547,7 +547,7 @@
+  const docDue=s.docs.filter(isCurrentDocument).filter(x=>x.expiryDate&&!x.driverProfileId).map(x=>({kind:'doc',title:x.type||'مستند',days:Math.ceil((new Date(x.expiryDate)-new Date())/864e5),raw:x}));
+  const upcoming=[...planned,...docDue].sort((a,b)=>Math.min(a.km==null?1e9:a.km/50,a.days==null?1e9:a.days)-Math.min(b.km==null?1e9:b.km/50,b.days==null?1e9:b.days)).slice(0,3);
+  const overdue=upcoming.filter(x=>(x.km!=null&&x.km<0)||(x.days!=null&&x.days<0)).length,attention=upcoming.filter(x=>(x.km!=null&&x.km<=1500)||(x.days!=null&&x.days<=30)).length;
+- const monthStart=TablohCore.periodStart('month'),monthFuel=s.fuels.filter(row=>fuelQuantity(row)>0&&new Date(row.recordedAt)>=monthStart);
++ const monthStart=TablohCore.periodStart('month'),monthFuel=s.fuels.filter(row=>fuelQuantity(row)>0&&TablohCore.recordedCalendarContains(row.recordedAt,monthStart));
+  const monthQuantities=fuelQuantities(monthFuel);
+  const monthFuelMetrics=monthFuel.length?await fuelConsumptionMetrics(v,monthFuel,s.odos):null;
+  const last=[...s.maint].sort((a,b)=>String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')))[0];
+@@ -1087,7 +1087,7 @@
+  });
+ }
+ function maintenanceCard(v,m){let st=maintState(v,m),labels={overdue:'متأخرة',soon:'قريبا',upcoming:'قادمة'},km=m.nextDueOdometer?m.nextDueOdometer-v.currentOdometer:null,days=m.nextDueDate?Math.ceil((new Date(m.nextDueDate)-new Date())/864e5):null,dueText='',delta='';if(st==='overdue'){if(km!==null&&km<0){dueText=`${num(m.nextDueOdometer)} ${T('كم','km')}`;delta=T(`متأخرة ${num(-km)} كم`,`${num(-km)} km overdue`)}else if(days!==null&&days<0){dueText=date(m.nextDueDate);delta=T(`متأخرة ${-days} يوم`,`${-days} days overdue`)}}else if(km!==null&&(days===null||km<=1000)){dueText=`${num(m.nextDueOdometer)} ${T('كم','km')}`;delta=km===0?T('حان موعدها','Due now'):T(`متبقي ${num(km)} كم`,`${num(km)} km remaining`)}else if(days!==null){dueText=date(m.nextDueDate);delta=days===0?T('حان موعدها اليوم','Due today'):T(`بعد ${days} يوم`,`in ${days} days`)}if(m.smartKey&&m.needsCalibration){dueText=T('تحتاج إدخال آخر صيانة أو موعد مؤكد','Needs actual service history or confirmed due point');delta='';}let action=T('تنفيذ الآن','Do now');return `<article class="maint-card maint-row-new ${st} ${m.smartKey?'is-smart':''}" data-state="${st}"><span class="maint-item-icon">${maintIcon(m.type)}</span><div class="maint-row-copy"><div><h3 data-user-text>${esc(maintenanceRecordName(m,currentLang==='ar'))}</h3><span class="status-pill">${T(labels[st],{overdue:'Overdue',soon:'Soon',upcoming:'Upcoming'}[st])}</span></div><p>${dueText}${delta?' • '+delta:''}${Number(m.estimatedTotal)>0? ' • '+T('تقديري: ','Estimate: ')+money(m.estimatedTotal):''}${m.smartKey?` · <small class="smart-provenance ${m.sourceKind==='manufacturer'?'is-verified':''}">${m.sourceKind==='manufacturer'?T('دليل المصنع','Manual source'):m.sourceKind==='reference'?T('مرجع وكيل – راجع الكتيّب','Dealer ref — verify'):m.sourceKind==='manual'?T('مخصص يدويًا','Customized'):T('تقديري','Estimated')}</small>`:''}</p></div>${m.smartKey?TablohSmartUI.cardEditButton(m,currentLang==='ar'):`<button type="button" class="smart-edit" data-edit-due="${esc(m.id)}">${T('تعديل','Edit')}</button>`}<button class="maint-inline-action" data-complete="${esc(m.id)}">${action}</button></article>`}
+-async function saveExpense(e,v,picker=null,existing=null){e.preventDefault();let f=new FormData(e.target),a=Number(f.get('amount'));if(!Number.isFinite(a)||a<=0)return toast(T('راجع المبلغ','Check amount'));if(f.get('category')==='أخرى'&&!String(f.get('otherName')||'').trim())return toast(T('اكتب اسم المصروف','Enter expense name'));if(picker&&!picker.ready())return toast(T('انتظر تجهيز المرفقات','Wait for attachments'));let day=f.get('date')||localDay();if(!TablohCore.validDate(day))return toast(T('راجع التاريخ','Check date'));let t=existing&&localDay(new Date(existing.recordedAt))===day?existing.recordedAt:new Date(day+'T12:00:00').toISOString();let row={...existing,id:existing?existing.id:uid(),vehicleId:v.id,recordedAt:t,category:f.get('category')==='أخرى'?String(f.get('otherName')).trim():f.get('category'),categoryType:f.get('category'),amount:a,description:f.get('description'),notes:f.get('notes'),source:'manual',auto:false,recurring:f.get('recurring')==='on',repeatEvery:f.get('repeatEvery')||null,nextDueDate:f.get('nextDueDate')||null,remindDays:Number(f.get('remindDays'))||30,attachments:picker?picker.values():[]};try{if(existing)await dataServices.expense(row,existing);else await put('expenseEntries',row)}catch(error){if(error.message==='inconsistent-odometer')return toast(odometerSaveWarning(error));throw error}if(!existing)telemetryAdded('expense');closeSheet();toast(T('تم حفظ المصروف','Expense saved'));await render()}
++async function saveExpense(e,v,picker=null,existing=null){e.preventDefault();let f=new FormData(e.target),a=Number(f.get('amount'));if(!Number.isFinite(a)||a<=0)return toast(T('راجع المبلغ','Check amount'));if(f.get('category')==='أخرى'&&!String(f.get('otherName')||'').trim())return toast(T('اكتب اسم المصروف','Enter expense name'));if(picker&&!picker.ready())return toast(T('انتظر تجهيز المرفقات','Wait for attachments'));let day=f.get('date')||localDay();if(!TablohCore.validDate(day))return toast(T('راجع التاريخ','Check date'));let t=existing&&TablohCore.recordedDayKey(existing.recordedAt)===day?existing.recordedAt:odometerEventTime(day);let row={...existing,id:existing?existing.id:uid(),vehicleId:v.id,recordedAt:t,category:f.get('category')==='أخرى'?String(f.get('otherName')).trim():f.get('category'),categoryType:f.get('category'),amount:a,description:f.get('description'),notes:f.get('notes'),source:'manual',auto:false,recurring:f.get('recurring')==='on',repeatEvery:f.get('repeatEvery')||null,nextDueDate:f.get('nextDueDate')||null,remindDays:Number(f.get('remindDays'))||30,attachments:picker?picker.values():[]};try{if(existing)await dataServices.expense(row,existing);else await put('expenseEntries',row)}catch(error){if(error.message==='inconsistent-odometer')return toast(odometerSaveWarning(error));throw error}if(!existing)telemetryAdded('expense');closeSheet();toast(T('تم حفظ المصروف','Expense saved'));await render()}
+ function docDays(value){return alertDays(value)}
+ 
+ function docStatus(d,ar=currentLang==='ar'){let n=docDays(d);if(n===null)return{key:'none',label:ar?'بدون تاريخ انتهاء':'No expiry'};if(n<0)return{key:'expired',label:ar?`منتهي منذ ${-n} يوم`:`Expired ${-n}d ago`};if(n===0)return{key:'expired',label:ar?'ينتهي اليوم':'Expires today'};if(n<=30)return{key:'soon',label:ar?`متبقي ${n} يوم`:`${n} days left`};return{key:'ok',label:ar?`متبقي ${n} يوم`:`${n} days left`}}
+@@ -1234,7 +1234,7 @@
+  let limit=30;
+  function draw(reset=true){
+   if(reset)limit=30;
+-  const bounded=period.value!=='all',filtered=J.filter(items,{query:q.value,type:type.value,start:bounded?TablohCore.periodStart(period.value):null,end:bounded?new Date():null}),shown=filtered.slice(0,limit);
++  const bounded=period.value!=='all',filtered=J.filter(items,{query:q.value,type:type.value,start:bounded?TablohCore.periodStart(period.value):null,end:bounded?new Date():null,calendar:bounded}),shown=filtered.slice(0,limit);
+   count.textContent=T('عرض ','Showing ')+num(shown.length)+T(' من ',' of ')+num(filtered.length);
+   timeline.innerHTML=J.group(shown).map(group=>`<section class="history-day"><h3>${group.key==='unknown'?T('تاريخ غير مسجل','Date unavailable'):esc(date(group.key))}</h3>${group.items.map(x=>`<article class="logitem history-entry"><b class="history-icon" aria-hidden="true">${icon(typeIcons[x.type]||'history')}</b><div class="history-entry-body"><strong>${esc(x.typeLabel)}</strong><small data-user-text dir="auto">${esc(x.title)}</small>${x.status?`<span class="history-state">${esc(x.status)}</span>`:''}${x.editId?`<details class="history-actions"><summary>${T('إدارة المصروف','Manage expense')}</summary><div class="row-actions"><button type="button" class="secondary" data-expense-edit="${esc(x.editId)}">${T('تعديل','Edit')}</button><button type="button" class="secondary danger" data-expense-delete="${esc(x.editId)}">${T('حذف','Delete')}</button></div></details>`:''}</div>${x.amount!=null&&(typeof x.amount!=='string'||x.amount.trim())&&Number.isFinite(Number(x.amount))?`<b class="history-amount">${money(x.amount)}</b>`:''}</article>`).join('')}</section>`).join('')||`<div class="panel history-empty"><b>${items.length?T('لا توجد عمليات مطابقة','No matching records'):T('لسه مفيش عمليات مسجلة','No records yet')}</b><p>${items.length?T('جرّب تغيير البحث أو الفترة.','Try changing the search or period.'):T('عمليات مركبتك هتظهر هنا تلقائيًا.','Your vehicle records appear here automatically.')}</p></div>`;
+   more.hidden=shown.length>=filtered.length;
+--- a/android/app/src/main/assets/public/assets/core-services.js
++++ b/android/app/src/main/assets/public/assets/core-services.js
+@@ -82,7 +82,7 @@
+  const byTime=new Map();
+  for(const r of rows||[]){
+   if(r?.vehicleId!==vehicleId||!validDate(r.recordedAt))continue;
+-  const at=Date.parse(r.recordedAt);
++  const at=Date.parse(r.recordedAt.length===10?r.recordedAt+'T00:00:00':r.recordedAt);
+   if(at>+end||(start!==null&&at<+start))continue;
+   const raw=r.reading;
+   const n=typeof raw==='number'||typeof raw==='string'&&/^\d+$/.test(raw.trim())?Number(raw):NaN;
+@@ -118,6 +118,23 @@
+  }
+  return [...totals.values()].filter(x=>Number.isFinite(x.quantity)).sort((a,b)=>a.family.localeCompare(b.family));
+ }
++// A report period is selected by local calendar date, not time of day.
++// Older date-only forms stored a synthetic local noon; today's paid record
++// must be visible even before noon. Never roll tomorrow's records into today.
++function recordedDayKey(value){
++ if(typeof value==='string'){
++  if(!validDate(value))return null;
++  if(value.length===10)return value; // Civil date, not UTC midnight.
++ }
++ const d=value instanceof Date?value:new Date(value);
++ if(!Number.isFinite(+d))return null;
++ return [String(d.getFullYear()).padStart(4,'0'),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
++}
++function recordedCalendarContains(stamp,start=null,end=new Date()){
++ if(typeof stamp!=='string')return false;
++ const at=recordedDayKey(stamp),first=start===null?null:recordedDayKey(start),last=end===null?null:recordedDayKey(end);
++ return !!at&&(start===null||!!first&&at>=first)&&(end===null||!!last&&at<=last);
++}
+ function recordedVehicleReport(vehicleId,sets,start=null,end=new Date()){
+  const keys=['fuels','maint','exp','docs','inc','odos'];
+  const source=Object.fromEntries(keys.map(key=>[key,(Array.isArray(sets?.[key])?sets[key]:[]).filter(r=>typeof vehicleId==='string'&&vehicleId&&r?.vehicleId===vehicleId)]));
+@@ -129,11 +146,15 @@
+  ).map(r=>r.visitId||r.id));
+  const performed=new Set(source.maint.map(r=>r.visitId||r.id));
+  source.exp=source.exp.filter(r=>!(r.source==='maintenance'&&r.sourceRef&&excluded.has(r.sourceRef)&&!performed.has(r.sourceRef)));
+- const inside=stamp=>{
++ const inside=stamp=>recordedCalendarContains(stamp,start,end);
++ // Actual odometer timestamps retain the original chronological cutoff.
++ // A date-only legacy reading is interpreted in the local time zone.
++ const odometerInside=stamp=>{
+   if(!validDate(stamp)||!Number.isFinite(+end)||(start!==null&&!Number.isFinite(+start)))return false;
+-  const at=Date.parse(stamp);return at<=+end&&(start===null||at>=+start);
++  const at=Date.parse(stamp.length===10?stamp+'T00:00:00':stamp);
++  return at<=+end&&(start===null||at>=+start);
+  };
+- const rows=Object.fromEntries(keys.map(key=>[key,source[key].filter(r=>inside(r.recordedAt||r.createdAt||r.issueDate))]));
++ const rows=Object.fromEntries(keys.map(key=>[key,source[key].filter(r=>(key==='odos'?odometerInside:inside)(r.recordedAt||r.createdAt||r.issueDate))]));
+  const entries=ledger(source).filter(r=>inside(r.date));
+  const finances={fuel:0,maintenance:0,expenses:0,documents:0,incidents:0,total:0,entries:[],invalidCosts:0};
+  for(const r of entries){
+@@ -239,4 +260,4 @@
+ async function cryptKey(password,salt,iterations){let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+ async function encryptBackup(data,password){if(password.length<8)throw Error('password-short');let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=250000,key=await cryptKey(password,salt,iterations),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));return {format:'3al-tabloh-encrypted',version:1,kdf:'PBKDF2-SHA256',iterations,salt:bytes64(salt),iv:bytes64(iv),ciphertext:bytes64(cipher)}}
+ async function decryptBackup(data,password){if(data.version!==1||data.kdf!=='PBKDF2-SHA256'||data.iterations!==250000||typeof data.ciphertext!=='string'||data.ciphertext.length>150000000)throw Error('invalid-encryption-format');let salt=from64(data.salt),iv=from64(data.iv);if(salt.length!==16||iv.length!==12)throw Error('invalid-encryption-format');let key=await cryptKey(password,salt,data.iterations),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,from64(data.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
+-globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,recordedEnergyPurchases,recordedVehicleReport,recordedOdometerDistance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,smartMaintenanceOutlook,periodStart,encryptBackup,decryptBackup});})();
++globalThis.TablohCore=Object.freeze({validateDrivers,validDate,calendarDays,safeMedia,validateRow,validateBackup,odometerPoints,validateOdometerTimeline,isCurrentDocument,ledger,finance,recordedEnergyPurchases,recordedDayKey,recordedCalendarContains,recordedVehicleReport,recordedOdometerDistance,intelligencePeriods,maintenanceUsageEstimate,maintenanceScheduleOutlook,smartMaintenanceOutlook,periodStart,encryptBackup,decryptBackup});})();
+--- a/android/app/src/main/assets/public/assets/activity-journal.js
++++ b/android/app/src/main/assets/public/assets/activity-journal.js
+@@ -2,13 +2,23 @@
+ (function(root){'use strict';
+  const TYPES=Object.freeze(['وقود','صيانة','مصروف','مستند','حادث','عطل','عداد']);
+  const normalize=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064b-\u065f\u0670\u0640]/g,'').trim();
+- const stamp=r=>{const t=Date.parse(r?.date);return Number.isFinite(t)?t:null};
+- function filter(rows,{query='',type='',start=null,end=null}={}){
++ const stamp=r=>{const v=r?.date,t=Date.parse(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T00:00:00':v);return Number.isFinite(t)?t:null};
++ const day=value=>{
++  if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value))return stamp({date:value})===null?null:value;
++  const d=new Date(value);
++  return Number.isFinite(+d)?[String(d.getFullYear()).padStart(4,'0'),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'):null;
++ };
++ function filter(rows,{query='',type='',start=null,end=null,calendar=false}={}){
+   const tokens=normalize(query).split(/\s+/).filter(Boolean);
+   return rows.filter(row=>{
+    const time=stamp(row);
+    if(type&&row.type!==type)return false;
+-   if((start!==null||end!==null)&&(time===null||start!==null&&time<+start||end!==null&&time>+end))return false;
++   if(start!==null||end!==null){
++    if(calendar){
++     const key=day(row.date),first=start===null?null:day(start),last=end===null?null:day(end);
++     if(!key||start!==null&&(!first||key<first)||end!==null&&(!last||key>last))return false;
++    }else if(time===null||start!==null&&time<+start||end!==null&&time>+end)return false;
++   }
+    return tokens.every(token=>normalize([row.type,row.typeLabel,row.title,row.date,row.status].join(' ')).includes(token));
+   }).sort((a,b)=>{const at=stamp(a),bt=stamp(b);return at===bt?0:at===null?1:bt===null?-1:bt-at});
+  }
+--- /dev/null
++++ b/tests/report-calendar-days.test.cjs
+@@ -0,0 +1,45 @@
++'use strict';
++const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path'),cp=require('child_process');
++const base='android/app/src/main/assets/public/assets/',corePath=path.resolve(base+'core-services.js'),journalPath=path.resolve(base+'activity-journal.js');
++function runTimezone(tz,body){
++ const pre=`const a=require('node:assert/strict');require(${JSON.stringify(corePath)});const C=globalThis.TablohCore,J=require(${JSON.stringify(journalPath)});`;
++ const r=cp.spawnSync(process.execPath,['-e',pre+body],{encoding:'utf8',env:{...process.env,TZ:tz}});
++ a.equal(r.status,0,r.stdout+r.stderr);
++}
++for(const tz of ['Africa/Cairo','America/Los_Angeles','Pacific/Kiritimati','America/New_York'])
++ test('report and filtered history use local calendar days in '+tz,()=>runTimezone(tz,`
++  const start=new Date(2026,11,1),now=new Date(2026,11,29,6,0),todayNoon=new Date(2026,11,29,12).toISOString();
++  const r=(id,recordedAt,amount,extra={})=>({id,vehicleId:'car',recordedAt,amount,...extra});
++  const exp=[r('today',todayNoon,125),r('civil','2026-12-29',25),r('lastnight',new Date(2026,11,28,23,59).toISOString(),10),r('monthfirst','2026-12-01',20),r('lastmonth',new Date(2026,10,30,23,59).toISOString(),99),r('future','2026-12-30',999),r('farfuture',new Date(2027,0,1,0,0).toISOString(),500),r('other',todayNoon,100,{vehicleId:'other'}),r('invalid','2026-02-31',1000)];
++  const maint=[{id:'planned',vehicleId:'car',recordedAt:todayNoon,total:888,status:'planned'}];
++  const rows=C.recordedVehicleReport('car',{exp,maint},start,now);
++  a.equal(rows.finances.total,180);a.equal(rows.finances.expenses,180);a.equal(rows.finances.maintenance,0);
++  a.deepEqual(rows.rows.exp.map(x=>x.id),['today','civil','lastnight','monthfirst']);
++  a.equal(C.recordedVehicleReport('car',{exp,maint},null,now).finances.total,279);
++  const hist=J.filter(exp.slice(0,7).map(x=>({date:x.recordedAt,title:x.id})),{calendar:true,start,end:now});
++  a.deepEqual(hist.map(x=>x.title),['today','civil','lastnight','monthfirst']);
++  a.equal(C.recordedCalendarContains('2026-12-30',start,now),false);
++  a.equal(C.recordedCalendarContains('2026-12-01',start,now),true);
++  a.equal(C.recordedCalendarContains('2026-02-31',null,now),false);
++  a.equal(C.recordedCalendarContains(todayNoon,new Date(2027,0,1),now),false);
++ `));
++test('DST local calendar boundaries and chronological odometer distance remain separate',()=>runTimezone('America/New_York',`
++ const start=new Date(2026,2,8,0,0),now=new Date(2026,2,8,6,0),r=(id,t,reading)=>({id,vehicleId:'car',recordedAt:t,reading});
++ const first=r('day','2026-03-08',100),present=r('atnow',now.toISOString(),105),future=r('future',new Date(2026,2,8,22).toISOString(),900),tomorrow=r('tomorrow',new Date(2026,2,9,0).toISOString(),999);
++ const exp=[{id:'spring',vehicleId:'car',recordedAt:new Date(2026,2,8,12).toISOString(),amount:12},{id:'next',vehicleId:'car',recordedAt:'2026-03-09',amount:100}];
++ const result=C.recordedVehicleReport('car',{odos:[first,present,future,tomorrow],exp},start,now);
++ a.equal(result.finances.total,12);a.equal(result.distance.km,5);a.deepEqual(result.rows.odos.map(x=>x.id),['day','atnow']);
++`));
++test('new expense today uses real event time, existing record and past selected day are preserved',async()=>{
++ require(corePath);const C=globalThis.TablohCore,app=fs.readFileSync(base+'app.js','utf8');
++ const rows=[],now='2026-12-29T03:00:00.000Z',ctx=vm.createContext({TablohCore:C,FormData:class{constructor(obj){this.obj=obj}get(k){return this.obj[k]||''}},T:x=>x,toast:()=>{},localDay:d=>d?C.recordedDayKey(d):'2026-12-29',now:()=>now,odometerEventTime:day=>day==='2026-12-29'?now:new Date(day+'T12:00:00').toISOString(),uid:()=>Math.random().toString(36),put:async(_,row)=>rows.push(row),dataServices:{expense:async(row)=>rows.push(row)},telemetryAdded:()=>{},closeSheet:()=>{},render:async()=>{}});
++ vm.runInContext(app.slice(app.indexOf('async function saveExpense('),app.indexOf('\n',app.indexOf('async function saveExpense('))),ctx);
++ const save=(day,existing=null)=>ctx.saveExpense({preventDefault(){},target:{date:day,amount:'125',category:'test'}},{id:'car'},null,existing);
++ await save('2026-12-29');a.equal(rows[0].recordedAt,now);
++ await save('2026-12-28');a.equal(C.recordedDayKey(rows[1].recordedAt),'2026-12-28');
++ const existing={id:'old',recordedAt:'2026-12-29T10:00:00Z'};
++ await save('2026-12-29',existing);a.equal(rows[2].recordedAt,existing.recordedAt);
++ a.match(app,/TablohCore\.recordedVehicleReport\(v.id,\{fuels,maint,exp,docs,inc\},TablohCore.periodStart\('month'\)\)/);
++ a.match(app,/calendar:bounded/);
++ const pdf=fs.readFileSync(base+'vehicle-report.mjs','utf8');a.match(pdf,/TablohCore\.recordedVehicleReport\(v.id,full,start,end\)/);
++});

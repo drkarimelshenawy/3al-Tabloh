@@ -1,17 +1,17 @@
-name: Tabloh 1.2.8 Smart linkage repair and release audit
+name: Tabloh 1.2.9 launch candidate (build and test only)
 on:
   push:
-    branches: [fix/official-smart-linkage-1020800]
+    branches: [fix/official-launch-candidate-1020900]
     paths: ['.github/workflows/official-modular-build.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: official-smart-linkage-1020800
+  group: official-launch-candidate-1020900
   cancel-in-progress: false
 jobs:
   official:
-    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/official-smart-linkage-1020800'
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/official-launch-candidate-1020900'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -50,9 +50,14 @@ jobs:
           test -n "$buildfile"
           SRC="$(dirname "$(dirname "$(dirname "$buildfile")")")"
           echo "SRC=$SRC" >> "$GITHUB_ENV"
-          python3 .github/official-modular/prepare-official.py "$SRC" "$GITHUB_WORKSPACE/official-config/config/appcore-google-services.json"
+          python3 .github/official-modular/prepare-launch-candidate.py "$SRC" "$GITHUB_WORKSPACE/official-config/config/appcore-google-services.json"
           cd "$SRC"
           node --check android/app/src/main/assets/public/assets/app.js
+          node --test tests/report-calendar-days.test.cjs tests/receipt-ocr-runtime-fix.test.cjs
+          node "$GITHUB_WORKSPACE/.github/official-modular/test-appcore-release-plan.mjs" "$SRC"
+          mkdir -p "$RUNNER_TEMP/component-host-check"
+          javac -d "$RUNNER_TEMP/component-host-check" android/app/src/main/java/com/altabloh/app/ComponentSpec.java android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java tests/java/ComponentReleaseHostCheck.java
+          java -cp "$RUNNER_TEMP/component-host-check" com.altabloh.app.ComponentReleaseHostCheck
           node --test tests/component-modular-boundary.test.cjs tests/component-pilot.test.cjs tests/smart-main-recovery.test.cjs tests/smart-task-isolation.test.cjs tests/smart-brand-unification.test.cjs
           npm ci --ignore-scripts
       - name: Build released dynamic-feature bundle (no signing secret in build steps)
@@ -91,47 +96,67 @@ jobs:
           python3 .github/official-modular/package-official.py "$RUNNER_TEMP/official.apks" "$KS" "$GITHUB_WORKSPACE/.github/official-modular" "$GITHUB_WORKSPACE/verified-release"
           python3 .github/official-modular/verify-release-contents.py "$SRC" "$GITHUB_WORKSPACE/verified-release"
           echo "$GITHUB_SHA" > verified-release/SOURCE-COMMIT.txt
+          python3 .github/official-modular/export-github-components.py verified-release/components 1020900 verified-release/github-components
+          python3 .github/official-modular/create-appcore-release-plan.py verified-release
+          (cd verified-release; sha256sum 3al-Tabloh-1.2.9.apk RELEASE-CONTENT-AUDIT.json SOURCE-INVENTORY-AUDIT.json APPCORE-OPTIONAL-RELEASE-PLAN.json SOURCE-COMMIT.txt; find components github-components -type f -print0 | sort -z | xargs -0 sha256sum) > verified-release/CANDIDATE-SHA256SUMS.txt
+      - name: Store signed candidate and verification data (no public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabloh-launch-candidate-1020900
+          path: |
+            verified-release/3al-Tabloh-1.2.9.apk
+            verified-release/components/
+            verified-release/github-components/
+            verified-release/RELEASE-CONTENT-AUDIT.json
+            verified-release/SOURCE-INVENTORY-AUDIT.json
+            verified-release/APPCORE-OPTIONAL-RELEASE-PLAN.json
+            verified-release/SOURCE-COMMIT.txt
+            verified-release/CANDIDATE-SHA256SUMS.txt
+          retention-days: 3
+          if-no-files-found: error
+  android-smoke:
+    needs: official
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/official-launch-candidate-1020900'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tabloh-launch-candidate-1020900
+          path: verified-release
+      - name: Confirm candidate provenance
+        run: |
+          test "$(cat verified-release/SOURCE-COMMIT.txt)" = "$GITHUB_SHA"
+          test -f verified-release/3al-Tabloh-1.2.9.apk
+          (cd verified-release && sha256sum -c CANDIDATE-SHA256SUMS.txt)
       - name: Enable KVM for disposable emulator
         run: |
           test -e /dev/kvm
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Smoke-test signed APK and both Smart entry paths (Android 36)
+      - name: Test signed base and both Smart entry paths
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
           script: bash .github/official-modular/smoke-smart.sh "$GITHUB_WORKSPACE/verified-release"
-      - name: Save emulator evidence and audit even on failure
+      - name: Store Android smoke evidence even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smart-linkage-audit-1020800
-          path: |
-            verified-release/smoke
-            verified-release/RELEASE-CONTENT-AUDIT.json
-          retention-days: 1
+          name: tabloh-launch-smoke-api-${{ matrix.api }}
+          path: verified-release/smoke/
+          retention-days: 3
           if-no-files-found: ignore
-      - name: Store verified official APK (not published)
-        uses: actions/upload-artifact@v4
-        with:
-          name: 3al-Tabloh-official-1.2.8-1020800-base
-          path: |
-            verified-release/3al-Tabloh-1.2.8.apk
-            verified-release/SHA256SUMS.txt
-            verified-release/SOURCE-COMMIT.txt
-            verified-release/RELEASE-CONTENT-AUDIT.json
-          retention-days: 1
-          if-no-files-found: error
-      - name: Store verified signed component host bundle (not published)
-        uses: actions/upload-artifact@v4
-        with:
-          name: 3al-Tabloh-official-1.2.8-1020800-components
-          path: verified-release/3al-Tabloh-1.2.8-components-host.zip
-          retention-days: 1
-          if-no-files-found: error
