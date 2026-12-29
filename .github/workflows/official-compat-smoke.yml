@@ -1,0 +1,58 @@
+name: Tabloh 1.2.9 Android 7 compatibility diagnosis
+on:
+  push:
+    branches: [fix/official-launch-candidate-1020900]
+    paths: ['.github/workflows/official-compat-smoke.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: official-compat-smoke-1020900
+  cancel-in-progress: false
+jobs:
+  compare-stock-webview:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/official-launch-candidate-1020900'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tabloh-launch-candidate-1020900
+          run-id: '52435957730'
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Confirm exact previously signed candidate and 1.2.8 baseline
+        run: |
+          set -euo pipefail
+          test "$(cat candidate/SOURCE-COMMIT.txt)" = 1568713a86c2e41f244f18aacc9c850c7c6f3235
+          (cd candidate && sha256sum -c CANDIDATE-SHA256SUMS.txt)
+          echo "a2626a984109de0b35e14134d16db41b70f58a76ff58c8233abf4eb9e66b1491  candidate/3al-Tabloh-1.2.9.apk" | sha256sum -c -
+          curl -fL --retry 2 --max-time 120 https://github.com/drkarimelshenawy/AppCore/releases/download/appcore-altabloh-8386427829bf74253d2bbb8d61a2c9ffae5de7fd30326b733a9226a2dd8a8fd9/signed.apk -o baseline.apk
+          echo '8386427829bf74253d2bbb8d61a2c9ffae5de7fd30326b733a9226a2dd8a8fd9  baseline.apk' | sha256sum -c -
+      - name: Enable KVM for a disposable API 24 emulator
+        run: |
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Compare actual Android 7 screens and native entries
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 24
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/official-modular/compat-smoke.sh "$GITHUB_WORKSPACE/candidate" "$GITHUB_WORKSPACE/baseline.apk" "$GITHUB_WORKSPACE/evidence"
+      - name: Store compatibility evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabloh-api24-webview-comparison
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: error
