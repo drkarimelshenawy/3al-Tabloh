@@ -1,0 +1,92 @@
+name: Core APK resume isolated Android QA
+run-name: Core download resume API 36 (disposable debug, no release)
+on:
+  push:
+    branches: [fix/appcore-apk-resume-130-20261230]
+    paths:
+      - '.github/workflows/app-update-resume-qa.yml'
+      - '.github/official-modular/app-update-resume.patch'
+      - '.github/official-modular/AppCoreUpdateLifecycleTest.java'
+      - '.github/official-modular/prepare-component-atomic-130.py'
+permissions:
+  contents: read
+concurrency:
+  group: tabloh-core-update-resume-isolated
+  cancel-in-progress: true
+jobs:
+  isolated-debug-qa:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/fix/appcore-apk-resume-130-20261230'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Restore pinned archive with strictly synthetic Firebase fixture
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/fix/appcore-apk-resume-130-20261230
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 restore.py
+          test "$(sha256sum 3al-Tabloh-next-approved-public-source.zip | cut -d' ' -f1)" = f19753fdc93d96e308b23eec0c8aa07cdb1832b08d0f8d1d280c4969750aaef0
+          mkdir -p "$RUNNER_TEMP/source"
+          unzip -q 3al-Tabloh-next-approved-public-source.zip -d "$RUNNER_TEMP/source"
+          buildfile="$(find "$RUNNER_TEMP/source" -path '*/android/app/build.gradle' -print -quit)"
+          test -n "$buildfile"
+          SRC="$(dirname "$(dirname "$(dirname "$buildfile")")")"
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/qa-google-services.json" <<'JSON'
+          {"project_info":{"project_number":"316863421809","project_id":"appcore-2026"},"client":[{"client_info":{"mobilesdk_app_id":"1:316863421809:android:00112233445566778899aabbccddeeff","android_client_info":{"package_name":"com.altabloh.app"}},"oauth_client":[{"client_type":1,"client_id":"316863421809-synthetic.apps.googleusercontent.com","android_info":{"package_name":"com.altabloh.app","certificate_hash":"02832ab211c7e303249edb8517b2b2e6f09ee0f6"}},{"client_type":3,"client_id":"316863421809-only-fake-fixture.apps.googleusercontent.com"}],"api_key":[{"current_key":"AIzaSy_SYNTHETIC_NOT_A_REAL_API_KEY_0000000"}]}],"configuration_version":"1"}
+          JSON
+          python3 .github/official-modular/prepare-launch-candidate.py "$SRC" "$RUNNER_TEMP/qa-google-services.json"
+          python3 .github/official-modular/prepare-component-atomic-130.py "$SRC"
+          testdir="$SRC/android/app/src/androidTest/java/com/altabloh/app"
+          mkdir -p "$testdir"
+          cp .github/official-modular/AppCoreUpdateLifecycleTest.java "$testdir/"
+      - name: Transfer fixture, update modal and component regressions
+        run: |
+          set -euo pipefail
+          cd "$SRC"
+          mkdir -p "$RUNNER_TEMP/update-check"
+          javac -d "$RUNNER_TEMP/update-check" android/app/src/main/java/com/altabloh/app/AppCoreApkTransfer.java tests/AppCoreApkResumeTest.java
+          java -cp "$RUNNER_TEMP/update-check" com.altabloh.app.AppCoreApkResumeTest
+          node --check android/app/src/main/assets/public/assets/app.js
+          node --test tests/appcore-update-resume.test.cjs tests/component-modular-boundary.test.cjs tests/component-pilot.test.cjs
+          npm ci --ignore-scripts
+      - name: Compile Android application and test with default ephemeral debug key
+        run: |
+          set -euo pipefail
+          cd "$SRC/android"
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          test -f app/build/outputs/apk/debug/app-debug.apk
+      - name: Enable disposable emulator KVM
+        run: |
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: API 36 offline foreground-service lifecycle
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash -c 'set -euo pipefail; adb shell cmd connectivity airplane-mode enable; cd "$SRC/android"; ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.altabloh.app.AppCoreUpdateLifecycleTest'
