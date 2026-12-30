@@ -23,9 +23,11 @@ snapshot(){
   adb shell dumpsys package "$PKG" > "evidence/$label-package.txt"
   while read -r path; do
     path="${path#package:}"
-    hash=$(adb shell sha256sum "$path" | tr -d '\r' | cut -d ' ' -f1)
+    hash=$(adb shell -n sha256sum "$path" | tr -d '\r' | cut -d ' ' -f1)
     printf '%s %s\n' "$hash" "${path##*/}"
   done < "evidence/$label-paths.txt" | sort -k2 > "evidence/$label-hashes.txt"
+  cat "evidence/$label-hashes.txt"
+  test "$(wc -l < "evidence/$label-hashes.txt")" = 4
 }
 snapshot before
 adb install-multiple -r -p "$PKG" "$R"
