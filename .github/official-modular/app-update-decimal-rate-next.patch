@@ -1,0 +1,270 @@
+diff --git a/android/app/src/main/assets/public/assets/app.js b/android/app/src/main/assets/public/assets/app.js
+index 6a8e855..7197fa5 100644
+--- a/android/app/src/main/assets/public/assets/app.js
++++ b/android/app/src/main/assets/public/assets/app.js
+@@ -1603,24 +1603,30 @@ function openAppCoreUpdate(approved=null){
+   <dl class="settings-update-versions"><div><dt>${T('الإصدار الحالي','Installed version')}</dt><dd><bdi>${esc(APP_VERSION)}</bdi></dd></div><div id="updateAvailable" hidden><dt>${T('الإصدار الجديد','New version')}</dt><dd><bdi id="updateVersion"></bdi></dd></div></dl>
+   <div class="settings-update-progress" id="updateProgress" hidden><progress id="updateMeter" aria-label="${T('تقدم التنزيل','Download progress')}" dir="ltr"></progress><bdi id="updatePercent"></bdi></div>
+   <p class="settings-update-size" id="updateBytes" hidden></p>
++  <p class="settings-update-size" id="updateRate" hidden></p>
+   <p class="settings-update-status" id="updateStatus" role="status" aria-atomic="true"></p>
+   <div class="settings-update-actions"><button type="button" class="primary" id="updateAction"></button><button type="button" class="secondary" id="updateCheckAgain" hidden>${T('إعادة التحقق','Check again')}</button><button type="button" class="secondary" id="updateLater">${T('لاحقًا','Later')}</button></div>
+  </section>`);
+  document.getElementById('settingsUpdate')?.closest('.sheet-shade')?.classList.add('appcore-foreground-update','appcore-update-modal');
+  const get=id=>document.getElementById(id);
+  const view=get('settingsUpdate'),action=get('updateAction'),checkAgain=get('updateCheckAgain'),status=get('updateStatus'),available=get('updateAvailable'),version=get('updateVersion');
+- const progress=get('updateProgress'),meter=get('updateMeter'),percent=get('updatePercent'),bytesLabel=get('updateBytes'),later=get('updateLater');
++ const progress=get('updateProgress'),meter=get('updateMeter'),percent=get('updatePercent'),bytesLabel=get('updateBytes'),rateLabel=get('updateRate'),later=get('updateLater');
+  let release=null,busy=false,tracking=0;
+  const ongoing=s=>['downloading','waiting','verifying'].includes(s);
+  const same=(a,b)=>!!a&&!!b&&['code','version','sha256','revision','size'].every(k=>a[k]===b[k]);
+- const mib=n=>new Intl.NumberFormat(document.documentElement?.lang==='ar'?'ar-EG':'en',{maximumFractionDigits:2}).format(n/1048576)+' '+T('ميبي','MiB');
++ const decimalBytes=n=>{
++  const unit=n>=1000000?'MB':'KB',scale=unit==='MB'?1000000:1000;
++  const amount=new Intl.NumberFormat(document.documentElement?.lang==='ar'?'ar-EG':'en',{numberingSystem:'latn',maximumFractionDigits:2}).format(n/scale);
++  return amount+' '+unit;
++ };
++ const ltr=s=>'\u2066'+s+'\u2069';
+  function setBytes(n,total){
+   if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(n)||n<0||n>total)return;
+   const pct=Math.floor(100*n/total);
+   bytesLabel.hidden=progress.hidden=false;meter.max=100;meter.value=pct;percent.textContent=pct+'%';
+-  bytesLabel.textContent=T(`${mib(n)} من ${mib(total)}`,`${mib(n)} of ${mib(total)}`);
++  bytesLabel.textContent=T(`${ltr(decimalBytes(n))} من ${ltr(decimalBytes(total))}`,`${decimalBytes(n)} of ${decimalBytes(total)}`);
+  }
+- function showSize(next){if(Number.isSafeInteger(next?.size)&&next.size>0){bytesLabel.hidden=false;bytesLabel.textContent=T('حجم التنزيل: ','Download size: ')+mib(next.size)}}
++ function showSize(next){if(Number.isSafeInteger(next?.size)&&next.size>0){bytesLabel.hidden=false;bytesLabel.textContent=T('حجم التنزيل: ','Download size: ')+ltr(decimalBytes(next.size))}}
+  function drawTransfer(info) {
+   if(!view.isConnected||busy||!info)return;
+   const state=info.status;
+@@ -1630,6 +1636,10 @@ function openAppCoreUpdate(approved=null){
+   else if(state==='waiting')stage('waiting',null,null,T('انقطع الاتصال. بنحاول نكمّل التنزيل…','Connection interrupted. Resuming the download…'));
+   else if(state==='downloading')stage('downloading',null,null,T('جارٍ تنزيل التحديث…','Downloading the update…'));
+   else if(state==='failed'||state==='partial')stage('retry',T('استئناف التنزيل','Resume download'),download,T('لم يكتمل التنزيل أو لم ينجح التحقق. لم يُثبّت شيء.','The download or verification failed. Nothing was installed.'));
++  if(state==='downloading'){
++   const rate=Number.isSafeInteger(info.bytesPerSecond)&&info.bytesPerSecond>=0?info.bytesPerSecond:0;
++   rateLabel.textContent=T('سرعة التنزيل: ','Download speed: ')+ltr(decimalBytes(rate)+'/s');rateLabel.hidden=false;
++  }
+  }
+  function sameTask(){return same(release,appCoreUpdateTask?.release)?appCoreUpdateTask:null}
+  function track(){
+@@ -1652,6 +1662,7 @@ function openAppCoreUpdate(approved=null){
+ 
+  const stage=(state,label=null,callback=null,detail='')=>{
+   view.dataset.state=state;status.textContent=detail;action.hidden=label===null;
++  if(state!=='downloading'){rateLabel.hidden=true;rateLabel.textContent=''}
+   action.textContent=label||'';action.onclick=callback;checkAgain.hidden=!['download','install','retry'].includes(state);
+   later.textContent=ongoing(state)?T('كمّل في الخلفية','Continue in background'):T('لاحقًا','Later');
+   view.toggleAttribute('aria-busy',busy);
+@@ -1687,9 +1698,10 @@ function openAppCoreUpdate(approved=null){
+   appCoreUpdateTask=task;drawTransfer(task);track();
+   void (async()=>{
+    try{
+-    await update.download(release,(bytes,total)=>{
++    await update.download(release,(bytes,total,rate)=>{
+      if(!Number.isSafeInteger(bytes)||!Number.isSafeInteger(total)||total<=0||bytes<0||bytes>total)return;
+      task.nativeStarted=true;task.downloaded=bytes;task.total=total;task.status=bytes===total?'verifying':'downloading';
++     task.bytesPerSecond=task.status==='downloading'&&Number.isSafeInteger(rate)&&rate>=0?rate:0;
+      if(sameTask()===task)drawTransfer(task);
+     });
+     task.status='ready';
+diff --git a/android/app/src/main/assets/public/assets/appcore-release.mjs b/android/app/src/main/assets/public/assets/appcore-release.mjs
+index e991083..82baa1d 100644
+--- a/android/app/src/main/assets/public/assets/appcore-release.mjs
++++ b/android/app/src/main/assets/public/assets/appcore-release.mjs
+@@ -64,7 +64,8 @@ export async function downloadVerifiedRelease(release,onProgress=()=>{}){
+  const approved=await latest();
+  const listener=await plugin.addListener('updateDownloadProgress',e=>{
+   if(e?.sha256===approved.sha256&&e.total===approved.size&&Number.isSafeInteger(e.downloaded)&&e.downloaded>=0&&e.downloaded<=e.total){
+-   try{onProgress(e.downloaded,e.total)}catch{}
++   const rate=Number.isSafeInteger(e.bytesPerSecond)&&e.bytesPerSecond>=0?e.bytesPerSecond:0;
++   try{onProgress(e.downloaded,e.total,rate)}catch{}
+   }
+  });
+  try{
+diff --git a/android/app/src/main/java/com/altabloh/app/AppCoreDownloadRate.java b/android/app/src/main/java/com/altabloh/app/AppCoreDownloadRate.java
+new file mode 100644
+index 0000000..206cfe9
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/AppCoreDownloadRate.java
+@@ -0,0 +1,27 @@
++package com.altabloh.app;
++
++/** Rate of newly transferred bytes; caller supplies Android monotonic elapsed time. */
++final class AppCoreDownloadRate {
++    static final long SAMPLE_MS=500, STALL_MS=2000;
++    private long anchorTime=-1,anchorBytes,lastBytes,lastAdvance,rate;
++
++    synchronized void reset(){anchorTime=-1;anchorBytes=lastBytes=lastAdvance=rate=0;}
++
++    synchronized void record(long bytes,long now){
++        if(anchorTime<0||now<lastAdvance||bytes<lastBytes||now-lastAdvance>=STALL_MS){
++            anchorTime=lastAdvance=now;anchorBytes=lastBytes=bytes;rate=0;return;
++        }
++        if(bytes==lastBytes)return;
++        lastAdvance=now;
++        lastBytes=bytes;
++        long elapsed=now-anchorTime;
++        if(elapsed>=SAMPLE_MS){
++            rate=(long)((bytes-anchorBytes)*1000.0/elapsed);
++            anchorTime=now;anchorBytes=bytes;
++        }
++    }
++
++    synchronized long bytesPerSecond(long now){
++        return anchorTime<0||now<lastAdvance||now-lastAdvance>=STALL_MS?0:rate;
++    }
++}
+diff --git a/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java b/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
+index 76f9615..0bb9d35 100644
+--- a/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
++++ b/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
+@@ -85,6 +85,7 @@ public class TablohAppCorePlugin extends Plugin {
+     private static final class DownloadSnapshot {
+         final String sha;
+         final int code,revision,size;
++        final AppCoreDownloadRate rate=new AppCoreDownloadRate();
+         volatile long transferred;
+         volatile String status="downloading";
+         DownloadSnapshot(String sha,int code,int revision,int size) {
+@@ -120,13 +121,16 @@ public class TablohAppCorePlugin extends Plugin {
+         JSObject out=new JSObject();out.put("total",size);out.put("sha256",sha);
+         DownloadSnapshot active=activeDownload;
+         if(active!=null&&active.matches(sha,code,revision,size)&&(!"ready".equals(active.status)||savedBytes(context,sha,size)==size)){
+-            out.put("status",active.status);out.put("downloaded",active.transferred);call.resolve(out);return;
++            String status=active.status;
++            out.put("status",status);out.put("downloaded",active.transferred);
++            out.put("bytesPerSecond","downloading".equals(status)?active.rate.bytesPerSecond(android.os.SystemClock.elapsedRealtime()):0);
++            call.resolve(out);return;
+         }
+         long count=savedBytes(context,sha,size);
+         boolean ready=count==size&&receipt(sha,code,revision,size).equals(
+             context.getSharedPreferences(UPDATE_RECEIPT,Context.MODE_PRIVATE).getString("verified",""));
+         out.put("status",ready?"ready":count>0?"partial":"idle");
+-        out.put("downloaded",count);
++        out.put("downloaded",count);out.put("bytesPerSecond",0);
+         call.resolve(out);
+     }
+ 
+@@ -172,20 +176,22 @@ public class TablohAppCorePlugin extends Plugin {
+                 final long[] last={-1000};
+                 AppCoreApkTransfer.Progress progress=(downloaded,total)->{
+                     if(lease.closed)throw new java.util.concurrent.CancellationException("Background transfer stopped");
++                    long now=android.os.SystemClock.elapsedRealtime();
++                    if(downloaded==total)state.rate.reset();else state.rate.record(downloaded,now);
+                     state.transferred=downloaded;
+                     state.status=downloaded==total?"verifying":"downloading";
+                     AppCoreUpdateDownloadService.progress(context,lease,downloaded,total);
+-                    long now=android.os.SystemClock.elapsedRealtime();
+                     if(downloaded!=0&&downloaded!=total&&now-last[0]<250)return;
+-                    last[0]=now;JSObject event=new JSObject();event.put("downloaded",downloaded);event.put("total",total);event.put("sha256",sha);
++                    last[0]=now;JSObject event=new JSObject();event.put("downloaded",downloaded);event.put("total",total);event.put("sha256",sha);event.put("bytesPerSecond",state.rate.bytesPerSecond(now));
+                     try{if(plugin!=null)plugin.notifyListeners("updateDownloadProgress",event);}catch(RuntimeException detached){/* UI may be gone. */}
+                 };
+                 for(int attempt=0;;attempt++){
+                     if(lease.closed)throw new java.util.concurrent.CancellationException("Background transfer stopped");
++                    state.rate.reset();
+                     try{AppCoreApkTransfer.download(uri,file,size,sha,progress);break;}
+                     catch(java.io.IOException interrupted){
+                         if(lease.closed||attempt>=5||!AppCoreApkTransfer.canRetry(interrupted))throw interrupted;
+-                        state.status="waiting";
++                        state.rate.reset();state.status="waiting";
+                         Thread.sleep(Math.min(30L,2L<<attempt)*1000L);
+                         state.status="downloading";
+                     }
+@@ -197,13 +203,13 @@ public class TablohAppCorePlugin extends Plugin {
+                 requirePublishedUpdate(url,sha,signer,version,code,size,revision,packageVersion(installed));
+                 if(lease.closed)throw new IllegalStateException("Background transfer stopped");
+                 if(!cached.edit().putString("verified",receipt(sha,code,revision,size)).commit())throw new java.io.IOException("Cannot store verification receipt");
+-                state.status="ready";
++                state.rate.reset();state.status="ready";
+                 legacyFile(context,sha).delete();
+                 JSObject result=new JSObject();result.put("verified",true);result.put("sha256",sha);result.put("code",code);result.put("size",size);
+                 try{if(call!=null)call.resolve(result);}catch(RuntimeException detached){/* Verified state remains queryable. */}
+             }catch(Exception e){
+                 state.transferred=savedBytes(context,sha,size);
+-                state.status="failed";
++                state.rate.reset();state.status="failed";
+                 try{if(call!=null)call.reject("Update download or verification failed");}catch(RuntimeException detached){}
+             }finally{
+                 AppCoreUpdateDownloadService.finish(context,lease);
+diff --git a/tests/AppCoreDownloadRateTest.java b/tests/AppCoreDownloadRateTest.java
+new file mode 100644
+index 0000000..99e90c6
+--- /dev/null
++++ b/tests/AppCoreDownloadRateTest.java
+@@ -0,0 +1,27 @@
++package com.altabloh.app;
++
++public final class AppCoreDownloadRateTest {
++    private static int assertions;
++    private static void eq(long actual,long expected) {
++        if(actual!=expected)throw new AssertionError(actual+" != "+expected);
++        assertions++;
++    }
++    public static void main(String[] args) {
++        AppCoreDownloadRate r=new AppCoreDownloadRate();
++        r.record(2_620_000,10000);eq(r.bytesPerSecond(10000),0);
++        r.record(2_900_000,10200);eq(r.bytesPerSecond(10200),0);
++        r.record(3_410_000,10500);eq(r.bytesPerSecond(10500),1_580_000);
++        r.record(3_721_700,11000);eq(r.bytesPerSecond(11000),623_400);
++        eq(r.bytesPerSecond(12999),623_400);eq(r.bytesPerSecond(13000),0);
++        r.record(3_721_700,13000);eq(r.bytesPerSecond(13000),0);
++        r.record(3_971_700,13500);eq(r.bytesPerSecond(13500),500_000);
++        r.reset();eq(r.bytesPerSecond(13501),0);
++        r.record(3_971_700,14500);eq(r.bytesPerSecond(14500),0);
++        r.record(4_471_700,15000);eq(r.bytesPerSecond(15000),1_000_000);
++        r.reset();eq(r.bytesPerSecond(16000),0);
++        r.record(1000,16000);r.record(0,16500);eq(r.bytesPerSecond(16500),0);
++        r.record(1_000_000,17500);eq(r.bytesPerSecond(17500),1_000_000);
++        r.record(1_000_001,17499);eq(r.bytesPerSecond(17499),0);
++        System.out.println("AppCore download rate: "+assertions+" assertions passed.");
++    }
++}
+diff --git a/tests/appcore-update-resume.test.cjs b/tests/appcore-update-resume.test.cjs
+index 8df46ae..cba1f1e 100644
+--- a/tests/appcore-update-resume.test.cjs
++++ b/tests/appcore-update-resume.test.cjs
+@@ -4,15 +4,15 @@ const start=source.indexOf('function openAppCoreUpdate('),end=source.indexOf('\n
+ assert.ok(start>=0&&end>start);
+ const release={code:1030000,version:'1.3.0',sha256:'a'.repeat(64),size:1000,revision:18};
+ const flush=()=>new Promise(r=>setImmediate(r));
+-function fixture(native,download){
++function fixture(native,download,lang='en',selected=release){
+  let nodes={},polls=[];
+- const ids=['settingsUpdate','updateAction','updateCheckAgain','updateStatus','updateAvailable','updateVersion','updateProgress','updateMeter','updatePercent','updateBytes','updateLater'];
++ const ids=['settingsUpdate','updateAction','updateCheckAgain','updateStatus','updateAvailable','updateVersion','updateProgress','updateMeter','updatePercent','updateBytes','updateRate','updateLater'];
+  const add=()=>Object.fromEntries(ids.map(id=>[id,{isConnected:true,dataset:{},textContent:'',classList:{add(){}},toggleAttribute(){},removeAttribute(){},closest(){return this}}]));
+- const context={window:{TablohNativeApp:true,TablohAppCoreUpdate:{downloadStatus:async()=>({...native}),download,check:async()=>release}},
+-   document:{getElementById:id=>nodes[id],documentElement:{lang:'en'}},T:(a,b)=>b,esc:s=>s,drawerIcon:()=>'',APP_VERSION:'1.2.9',appCoreUpdateTask:null,
++ const context={window:{TablohNativeApp:true,TablohAppCoreUpdate:{downloadStatus:async()=>({...native}),download,check:async()=>selected}},
++   document:{getElementById:id=>nodes[id],documentElement:{lang}},T:(a,b)=>lang==='ar'?a:b,esc:s=>s,drawerIcon:()=>'',APP_VERSION:'1.2.9',appCoreUpdateTask:null,
+    bottomSheet:()=>{nodes=add()},closeSheet:()=>{for(const n of Object.values(nodes))n.isConnected=false;nodes={}},setTimeout:f=>{polls.push(f)}};
+  vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+- return {open(){context.openAppCoreUpdate(release)},get id(){return nodes},
++ return {open(){context.openAppCoreUpdate(selected)},get id(){return nodes},
+   async poll(){const pending=polls;polls=[];for(const f of pending)await f();await flush()}};
+ }
+ test('actual update modal resumes from stored bytes and never starts a duplicate download',async()=>{
+@@ -36,3 +36,21 @@ test('recreated WebView obtains native waiting state without a fresh download',a
+  f.open();await flush();assert.equal(f.id.settingsUpdate.dataset.state,'waiting');assert.equal(f.id.updateMeter.value,22);assert.equal(starts,0);
+  native.status='failed';await f.poll();assert.equal(f.id.settingsUpdate.dataset.state,'retry');assert.equal(f.id.updateMeter.value,22);
+ });
++
++test('decimal units and measured rate in both languages; stall/retry/complete clear stale speed',async()=>{
++ for(const lang of ['en','ar']){
++  let native={status:'downloading',downloaded:2620000,total:10000000,bytesPerSecond:1580000};
++  const f=fixture(native,async()=>{},lang,{...release,size:10000000});
++  f.open();await flush();
++  assert.match(f.id.updateBytes.textContent,/2\.62 MB/);
++  assert.match(f.id.updateBytes.textContent,/10 MB/);
++  assert.match(f.id.updateRate.textContent,/1\.58 MB\/s/);
++  assert.equal(f.id.updateRate.hidden,false);
++  native.bytesPerSecond=0;await f.poll();assert.match(f.id.updateRate.textContent,/0 KB\/s/);
++  native.bytesPerSecond=623400;await f.poll();assert.match(f.id.updateRate.textContent,/623\.4 KB\/s/);
++  native.status='waiting';await f.poll();assert.equal(f.id.updateRate.hidden,true);assert.equal(f.id.updateRate.textContent,'');
++  native.status='downloading';native.bytesPerSecond=0;await f.poll();assert.match(f.id.updateRate.textContent,/0 KB\/s/);
++  native.status='verifying';native.downloaded=native.total;await f.poll();assert.equal(f.id.updateRate.hidden,true);
++  native.status='ready';await f.poll();assert.equal(f.id.updateRate.hidden,true);
++ }
++});
