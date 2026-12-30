@@ -3,7 +3,9 @@
 import sys,zipfile,pathlib,tempfile,subprocess,os,json,hashlib,re,shutil,argparse
 parser=argparse.ArgumentParser()
 for arg in ('apks','keystore','recipe','output'):parser.add_argument(arg,type=pathlib.Path)
-parser.add_argument('--candidate-130',action='store_true',help='Local unsigned-distribution checkpoint only; no publication')
+version_group=parser.add_mutually_exclusive_group()
+version_group.add_argument('--candidate-130',action='store_true',help='Local unsigned-distribution checkpoint only; no publication')
+version_group.add_argument('--candidate-131',action='store_true',help='1.3.1 downloader hotfix candidate only; no publication')
 parser.add_argument('--module',choices=('tabloh_smart','receipt_ocr','navigation'))
 parser.add_argument('--revision',type=int)
 parser.add_argument('--abi',choices=('arm64-v8a','armeabi-v7a','x86','x86_64'))
@@ -13,7 +15,7 @@ args=parser.parse_args();apks,ks,recipe,out=args.apks,args.keystore,args.recipe,
 if args.revision is not None:
  if not args.candidate_130 or not args.module or not 1<=args.revision<=2147483647 or not args.base or not args.base_sha256 or bool(args.abi)!=(args.module=='navigation'):parser.error('revision requires --candidate-130, module, original signed base/digest, and ABI for navigation only')
 elif any((args.module,args.abi,args.base,args.base_sha256)):parser.error('revision options require --revision')
-package='com.altabloh.app'; version,code=('1.3.0',1030000) if args.candidate_130 else ('1.2.9',1020900)
+package='com.altabloh.app'; version,code=('1.3.1',1030100) if args.candidate_131 else ('1.3.0',1030000) if args.candidate_130 else ('1.2.9',1020900)
 signer='d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3'
 buildtools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/36.0.0'
 if args.revision is None:out.mkdir(parents=True,exist_ok=True)

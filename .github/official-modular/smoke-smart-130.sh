@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$1"
-BASE="$ROOT/3al-Tabloh-1.3.0.apk"
-HOST="$ROOT/components/release/v1030000"
+VERSION="${2:-1.3.0}"
+BUILD="${3:-1030000}"
+BASE="$ROOT/3al-Tabloh-$VERSION.apk"
+HOST="$ROOT/components/release/v$BUILD"
 PKG=com.altabloh.app
 mkdir -p "$ROOT/smoke"
 # This script runs only on the disposable CI emulator, never a customer's phone.
