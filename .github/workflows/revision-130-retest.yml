@@ -1,0 +1,51 @@
+name: Retest existing signed Smart revision (no rebuild)
+on:
+  push:
+    branches: [feat/component-revisions-130]
+    paths: ['.github/workflows/revision-130-retest.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  revision-device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52804286834
+          artifact-ids: 18262263619
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52814675371
+          artifact-ids: 18266873342
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: revision
+      - name: Enable disposable emulator KVM
+        run: |
+          (cd baseline && sha256sum -c CANDIDATE-SHA256SUMS.txt)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/official-modular/revision-device-130.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tabloh-130-revision-evidence
+          path: evidence/
+          if-no-files-found: ignore
