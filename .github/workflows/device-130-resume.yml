@@ -1,0 +1,104 @@
+name: Resume isolated device acceptance without rebuilding signed revision
+on:
+  push:
+    branches: [feat/component-revisions-130]
+    paths: ['.github/workflows/device-130-resume.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52804286834
+          artifact-ids: 18262263619
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Check exact original files and obtain installed 1.2.9
+        run: |
+          set -euo pipefail
+          (cd baseline && sha256sum -c CANDIDATE-SHA256SUMS.txt)
+          mkdir old
+          curl -fsSL --retry 3 https://github.com/drkarimelshenawy/AppCore/releases/download/appcore-altabloh-904cc06b4a00470893fa8ceeafca1f6762d349bd60d46bf7367572c6782fdb8d/signed.apk -o old/base.apk
+          echo '904cc06b4a00470893fa8ceeafca1f6762d349bd60d46bf7367572c6782fdb8d  old/base.apk' | sha256sum -c
+          for m in tabloh_smart receipt_ocr navigation-x86_64; do
+            curl -fsSL --retry 3 "https://github.com/drkarimelshenawy/Tabloh-Components/releases/download/v1020900/$m.apk" -o "old/$m.apk"
+          done
+          echo 'f074eb59e35ba937697ac7b68b12091f6b0e6434e75f465dfb624b65d156c4b5  old/tabloh_smart.apk
+          b35164c8833c00ee77f03f19da67adcea64e6c91c526e88ebdb61fae30a9ca43  old/receipt_ocr.apk
+          e730d389b84f197a7635af775227d11156a800dbc5514a83c83b1dd515cad1a5  old/navigation-x86_64.apk' | sha256sum -c
+      - name: Enable disposable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/official-modular/migration-130.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tabloh-130-migration-evidence
+          path: evidence/
+          if-no-files-found: ignore
+  revision-device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52804286834
+          artifact-ids: 18262263619
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Wait for isolated QA revision build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            result=$(gh api repos/drkarimelshenawy/3al-Tabloh/actions/runs/52814675371/jobs --jq '.jobs[] | select(.name=="revision-build") | .conclusion // ""')
+            if [ "$result" = success ]; then break; fi
+            if [ -n "$result" ]; then echo "Revision build failed: $result"; exit 1; fi
+            sleep 10
+          done
+          test "$result" = success
+          gh run download 52814675371 --repo drkarimelshenawy/3al-Tabloh --name tabloh-smart-r1-QA-ONLY --dir revision
+      - name: Enable disposable emulator KVM
+        run: |
+          (cd baseline && sha256sum -c CANDIDATE-SHA256SUMS.txt)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/official-modular/revision-device-130.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tabloh-130-revision-evidence
+          path: evidence/
+          if-no-files-found: ignore
