@@ -1,0 +1,48 @@
+name: Stage exact signed 1.3.0 files (no AppCore activation)
+on:
+  push:
+    branches: [feat/component-revisions-130]
+    paths: ['.github/workflows/stage-130.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify original artifact and stage immutable candidate assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=drkarimelshenawy/3al-Tabloh
+          tag=v1.3.0-candidate
+          gh api "repos/$repo/actions/artifacts/18262263619/zip" > candidate.zip
+          echo 'fccba8ce5bb5c8069cc6529eb3cf897f425d5a810c09cd3110d2dbc90d044928  candidate.zip' | sha256sum -c
+          unzip -q candidate.zip -d candidate
+          cd candidate
+          test "$(cat SOURCE-COMMIT.txt)" = 34f5ba2be3e859bb910777f81585e0237a29e160
+          sha256sum -c CANDIDATE-SHA256SUMS.txt
+          echo 'a069b0323953372ed65702a7677300df76184350fc380083bfb28e8157f6d990  3al-Tabloh-1.3.0.apk' | sha256sum -c
+          test "$(find github-components -type f | wc -l)" = 18
+          if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+            echo 'STOP: candidate tag already exists; no overwrite'; exit 1
+          fi
+          gh release create "$tag" -R "$repo" --target 34f5ba2be3e859bb910777f81585e0237a29e160 --draft --prerelease --latest=false --title '3al-Tabloh 1.3.0 signed candidate' --notes 'Verified build run 52804286834, artifact 18262263619. Staging only; not activated in AppCore. Do not install as a migration until upgrade acceptance.'
+          gh release upload "$tag" -R "$repo" 3al-Tabloh-1.3.0.apk CANDIDATE-SHA256SUMS.txt RELEASE-CONTENT-AUDIT.json SOURCE-INVENTORY-AUDIT.json SOURCE-COMMIT.txt github-components/*
+          release_id=$(gh api --paginate "repos/$repo/releases" --jq '.[] | select(.tag_name=="v1.3.0-candidate") | .id')
+          test -n "$release_id"
+          gh api "repos/$repo/releases/$release_id" > assets.json
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          files=[*pathlib.Path('github-components').glob('*'),*[pathlib.Path(n) for n in ['3al-Tabloh-1.3.0.apk','CANDIDATE-SHA256SUMS.txt','RELEASE-CONTENT-AUDIT.json','SOURCE-INVENTORY-AUDIT.json','SOURCE-COMMIT.txt']]]
+          assets={x['name']:x for x in json.load(open('assets.json'))['assets']}
+          assert set(assets)=={p.name for p in files}
+          for p in files:
+              a=assets[p.name]
+              assert a['size']==p.stat().st_size
+              assert a['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest(),p
+          PY
+          gh release edit "$tag" -R "$repo" --draft=false --prerelease --latest=false
+          gh release view "$tag" -R "$repo" --json url,isDraft,isPrerelease,assets
