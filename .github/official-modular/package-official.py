@@ -1,15 +1,27 @@
 #!/usr/bin/env python3
 """Extract and verify signed on-demand APKs, ABI-specific navigation, and catalogs."""
-import sys,zipfile,pathlib,tempfile,subprocess,os,json,hashlib,re,shutil
-apks,ks,recipe,out=map(pathlib.Path,sys.argv[1:5])
-package='com.altabloh.app'; version='1.2.9'; code=1020900
+import sys,zipfile,pathlib,tempfile,subprocess,os,json,hashlib,re,shutil,argparse
+parser=argparse.ArgumentParser()
+for arg in ('apks','keystore','recipe','output'):parser.add_argument(arg,type=pathlib.Path)
+parser.add_argument('--candidate-130',action='store_true',help='Local unsigned-distribution checkpoint only; no publication')
+parser.add_argument('--module',choices=('tabloh_smart','receipt_ocr','navigation'))
+parser.add_argument('--revision',type=int)
+parser.add_argument('--abi',choices=('arm64-v8a','armeabi-v7a','x86','x86_64'))
+parser.add_argument('--base',type=pathlib.Path)
+parser.add_argument('--base-sha256')
+args=parser.parse_args();apks,ks,recipe,out=args.apks,args.keystore,args.recipe,args.output
+if args.revision is not None:
+ if not args.candidate_130 or not args.module or not 1<=args.revision<=2147483647 or not args.base or not args.base_sha256 or bool(args.abi)!=(args.module=='navigation'):parser.error('revision requires --candidate-130, module, original signed base/digest, and ABI for navigation only')
+elif any((args.module,args.abi,args.base,args.base_sha256)):parser.error('revision options require --revision')
+package='com.altabloh.app'; version,code=('1.3.0',1030000) if args.candidate_130 else ('1.2.9',1020900)
 signer='d37d7e20cddce4324f0f6f5d88b0995773fbacf4f1d898351d06887e3194eda3'
 buildtools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/36.0.0'
-out.mkdir(parents=True,exist_ok=True); host=out/'components'/'release'/f'v{code}'
+if args.revision is None:out.mkdir(parents=True,exist_ok=True)
+host=out/'components'/'release'/f'v{code}'
 def cmd(*a,capture=False):
  return subprocess.run([str(x) for x in a],check=True,text=True,capture_output=capture).stdout if capture else subprocess.run([str(x) for x in a],check=True)
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def verify(p,split=None,abi=None):
+def verify(p,split=None,abi=None,revision=0):
  # A feature's resource references may resolve only against the base APK; read its
  # binary manifest directly instead of requiring a standalone badging lookup.
  manifest=cmd(buildtools/'aapt','dump','xmltree',p,'AndroidManifest.xml',capture=True)
@@ -20,6 +32,8 @@ def verify(p,split=None,abi=None):
  if split:
   assert re.search(r'(?m)^\s*A: split="'+re.escape(split)+r'"',manifest),manifest[:1800]
   assert re.search(r'android:isFeatureSplit[^\n]*0xffffffff',manifest),manifest[:1800]
+  rv=re.search(r'(?m)^\s*A: android:revisionCode\([^\n]*?\)=\(type 0x10\)(0x[0-9a-fA-F]+)',manifest)
+  assert (int(rv.group(1),16) if rv else 0)==revision,'binary split revision mismatch'
   vn=re.search(r'android:versionName\([^\n]*?\)="([^"]+)"',manifest)
   if vn: assert vn.group(1)==version,manifest[:1800]
  else:
@@ -83,6 +97,16 @@ def catalog(p,mod,abi=None):
  local=out/'local-imports';local.mkdir(exist_ok=True)
  with zipfile.ZipFile(local/(mod+('-'+abi if abi else '')+'.zip'),'w',zipfile.ZIP_DEFLATED) as z:
   for f in [path,p.parent/'catalog.sig',p]:z.write(f,f.name)
+if args.revision is not None:
+ if out.exists():raise SystemExit('Output must be a new staging directory')
+ if digest(args.base)!=args.base_sha256:raise SystemExit('Original base digest mismatch')
+ verify(args.base)
+ cmd('java',recipe/'OfficialCatalogSigner.java',ks)
+ with zipfile.ZipFile(apks) as z,tempfile.TemporaryDirectory() as temp:
+  td=pathlib.Path(temp);src=get_master(z,args.module,td)
+  dest=td/'signed'/f'{args.module}.apk';sign(src,dest,args.abi);verify(dest,args.module,args.abi,args.revision)
+  cmd(sys.executable,recipe/'export-component-revision.py',args.base,dest,args.module,code,args.revision,ks,out,'--expected-base-sha256',args.base_sha256,*(['--abi',args.abi] if args.abi else []))
+ sys.exit(0)
 with zipfile.ZipFile(apks) as z,tempfile.TemporaryDirectory() as td:
  td=pathlib.Path(td)
  base=get_master(z,'base',td)

@@ -35,7 +35,9 @@ def package_check(base,apk,mods):
     return {'definitions':len(sd),'asset_count':assets(SRC,apk,mods),'unresolved_internal':unresolved,'duplicate_definitions':len(bd&sd)}
 
 SRC=pathlib.Path(sys.argv[1]);out=pathlib.Path(sys.argv[2])
-base=out/'3al-Tabloh-1.2.9.apk';host=out/'components/release/v1020900'
+if len(sys.argv)>3 and sys.argv[3:]!=['--candidate-130']:raise SystemExit('Unknown verification options')
+version,build=('1.3.0',1030000) if sys.argv[3:]==['--candidate-130'] else ('1.2.9',1020900)
+base=out/f'3al-Tabloh-{version}.apk';host=out/f'components/release/v{build}'
 report={'base':{'definitions':len(link.dex_classes(base)[0]),'asset_count':assets(SRC,base,['app'])},'modules':{}}
 for p in sorted(host.rglob('*.apk')):
     mod='navigation' if p.name=='navigation.apk' else p.stem

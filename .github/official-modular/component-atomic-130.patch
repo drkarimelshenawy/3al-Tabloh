@@ -1,0 +1,812 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 4c8cbea..ff9deb3 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -10,8 +10,8 @@ android {
+         applicationId "com.altabloh.app"
+         minSdkVersion rootProject.ext.minSdkVersion
+         targetSdkVersion rootProject.ext.targetSdkVersion
+-        versionCode 1020900
+-        versionName "1.2.9"
++        versionCode 1030000
++        versionName "1.3.0"
+         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+         aaptOptions {
+              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index e39a59b..3367c68 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -46,6 +46,7 @@
+         android:theme="@style/AppTheme">
+ 
+         <receiver android:name=".ComponentInstallReceiver" android:exported="false" />
++        <receiver android:name=".CoreInstallReceiver" android:exported="false" />
+         <provider android:name=".SmartLauncherProviderProxy" android:authorities="${applicationId}.smartdrive.settings" android:exported="false" />
+ 
+         <activity
+diff --git a/android/app/src/main/assets/public/assets/app.js b/android/app/src/main/assets/public/assets/app.js
+index 711252a..c259251 100644
+--- a/android/app/src/main/assets/public/assets/app.js
++++ b/android/app/src/main/assets/public/assets/app.js
+@@ -1417,7 +1417,7 @@ function settingsCockpitShortcuts(){
+ function settingsAppearance(){const ar=currentLang==='ar';settingsBack(T('مظهر التطبيق','App appearance'),TablohGarajProUI.settings(ar,localStorage.getItem('3at-theme')||'system',localStorage.getItem('3at-gpro-accent')||'orange',localStorage.getItem('3at-gpro-background')||'none'));window.TablohAppearanceRuntime?.controls(document.getElementById('appAppearanceTools'),'app',{apply:applyTheme});const legacyAppearance=()=>{const R=window.TablohAppearanceRuntime;if(R?.current('app')&&!R.deactivate('app'))return false;document.querySelector('[data-p7-controls]')?.dispatchEvent(new Event('p7-refresh'));return true};const modeControls=document.getElementById('gproMode');modeControls.onchange=event=>{const mode=event.target.value;if(!['auto','light','dark'].includes(mode))return;if(!legacyAppearance()){const previous=localStorage.getItem('3at-theme');modeControls.querySelector('input[value="'+(['light','dark'].includes(previous)?previous:'auto')+'"]').checked=true;return}if(mode==='auto')localStorage.removeItem('3at-theme');else localStorage.setItem('3at-theme',mode);applyTheme()};const backgroundControls=document.getElementById('gproBackground');backgroundControls.querySelectorAll('[data-pg7-background]').forEach(btn=>btn.onclick=()=>{const value=btn.dataset.pg7Background;if(!['none','glow','titanium'].includes(value)||!legacyAppearance())return;localStorage.setItem('3at-gpro-background',value);applyTheme();backgroundControls.querySelectorAll('[data-pg7-background]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)))});document.querySelectorAll('button[data-gpro-accent]').forEach(btn=>btn.onclick=()=>{if(!Object.hasOwn(TablohGarajPro.accents,btn.dataset.gproAccent)||!legacyAppearance())return;localStorage.setItem('3at-gpro-accent',btn.dataset.gproAccent);applyTheme();document.querySelectorAll('button[data-gpro-accent]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)))})}
+ function settingsComponents(){
+  settingsBack(T('مركز التنزيل','Download Center'),'<div id="componentPilotCenter"></div>',{sectionClass:'settings-download-center'});
+- window.TablohComponentUI?.mount(document.getElementById('componentPilotCenter'),currentLang,{openSmart:mode=>openSmartDriveNative(window.Capacitor,currentLang,mode).catch(e=>toast(smartDriveErrorCode(e))),openNavigation:()=>openNavigationPreferences('navigation-settings'),openGarage:()=>routePath('#/cars')});
++ window.TablohComponentUI?.mount(document.getElementById('componentPilotCenter'),currentLang,{openSmart:mode=>openSmartDriveNative(window.Capacitor,currentLang,mode).catch(e=>toast(smartDriveErrorCode(e))),listLaunchers:()=>window.Capacitor?.Plugins?.SmartDrive?.listLaunchers?.(),openLauncher:id=>window.Capacitor?.Plugins?.SmartDrive?.openLauncher?.({id}).catch(e=>toast(smartDriveErrorCode(e))),openNavigation:()=>openNavigationPreferences('navigation-settings'),openGarage:()=>routePath('#/cars')});
+ }
+ function settingsBack(title,body,{parent='#/settings',parentLabel=T('الإعدادات','Settings'),sectionClass=''}={}){
+  shell(`${appHeader()}<section class="settings-sub settings-organized ${sectionClass}" aria-labelledby="settingsSubTitle"><header class="settings-section-header">
+@@ -1693,12 +1693,22 @@ function openAppCoreUpdate(approved=null){
+   })();
+  }
+  function install(){return run(async()=>{
+-  stage('installing',null,null,T('جارٍ فتح مثبت أندرويد…','Opening Android installer…'));
++  stage('installing',null,null,T('جارٍ تجهيز الكور والحزم المثبتة…','Preparing Core and installed components…'));
+   try{
++   const native=window.Capacitor?.Plugins?.TablohAppCore;
++   const outstanding=await native?.atomicUpdateStatus?.();
++   if(['pending','confirmation','confirmation-required'].includes(outstanding?.status)){
++    if(native?.resumeAtomicUpdate&&await native.resumeAtomicUpdate().then(()=>true,()=>false)){
++     stage('install',T('تثبيت التحديث','Install update'),install,T('أكّد التثبيت في نافذة أندرويد.','Confirm in Android installer.'));return;
++    }
++    if(window.confirm(T('توجد جلسة تثبيت معلقة. هل تريد إلغاءها بأمان وإعادة المحاولة؟','An installation session is pending. Cancel it safely and retry?'))){
++     await native?.cancelAtomicUpdate?.({confirm:true});
++    }else{stage('install',T('تثبيت التحديث','Install update'),install,T('الجلسة لا تزال معلقة.','The installation session is still pending.'));return;}
++   }
+    const result=await update.install(release);
+    stage('install',T('تثبيت التحديث','Install update'),install,result==='permission_required'
+     ?T('اسمح بالتثبيت من هذا التطبيق في إعدادات أندرويد، ثم اضغط «تثبيت التحديث» مرة تانية.','Allow installation from this app in Android settings, then tap Install update again.')
+-    :T('تم فتح مثبت أندرويد. أكمل التثبيت من نافذة النظام.','Android installer opened. Continue in the system dialog.'));
++    :result==='installer_pending'?T('تم تجهيز التحديث المتوافق. أكّد التثبيت في نافذة أندرويد.','Compatible update staged. Confirm in Android installer.'):T('تم فتح مثبت أندرويد. أكمل التثبيت من نافذة النظام.','Android installer opened. Continue in the system dialog.'));
+   }catch{stage('install',T('إعادة محاولة التثبيت','Retry installation'),install,T('تعذر فتح المثبت. حاول تاني أو أعد التحقق من التحديث.','Could not open the installer. Try again or check for updates again.'))}
+  })}
+  checkAgain.onclick=check;
+diff --git a/android/app/src/main/assets/public/assets/appcore-release.mjs b/android/app/src/main/assets/public/assets/appcore-release.mjs
+index 8cc19a4..e991083 100644
+--- a/android/app/src/main/assets/public/assets/appcore-release.mjs
++++ b/android/app/src/main/assets/public/assets/appcore-release.mjs
+@@ -92,7 +92,7 @@ export async function installVerifiedRelease(release){
+  const r=await readSimpleRelease(code);
+  if(r.kind!=='available'||!sameRelease(r.release,release))throw Error('Release policy changed');
+  const result=await plugin.installVerifiedUpdate({...r.release,confirm:true});
+- if(!['permission_required','installer_opened'].includes(result?.status))throw Error('Invalid installer response');
++ if(!['permission_required','installer_opened','installer_pending'].includes(result?.status))throw Error('Invalid installer response');
+  return result.status;
+ }
+ // A notice must resolve to that exact active V2 build; never fall back to legacy.
+diff --git a/android/app/src/main/assets/public/assets/component-pilot-ui.js b/android/app/src/main/assets/public/assets/component-pilot-ui.js
+index 4431e64..dabd1c3 100644
+--- a/android/app/src/main/assets/public/assets/component-pilot-ui.js
++++ b/android/app/src/main/assets/public/assets/component-pilot-ui.js
+@@ -39,7 +39,7 @@
+  function mount(host,language,actions={}){
+   if(!host)return;
+   const doc=host.ownerDocument,en=language==='en',t=(ar,eng)=>en?eng:ar;
+-  let selected=null,filter='all',stopped=false,loadingStatus=false,refreshingCatalog=false,catalogIssue=false,timer=null;
++  let extensionRows=[],extensionRevision=null,selected=null,filter='all',stopped=false,loadingStatus=false,refreshingCatalog=false,catalogIssue=false,timer=null;
+   const states=new Map(modules.map(m=>[m.id,{status:'loading'}])),busy=new Set(),catalogChecked=new Set();
+   const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
+   const icon=id=>{let n=el('span','dc-icon dc-icon-'+id);n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(SVG[id]||SVG.download)+'</svg>';return n};
+@@ -47,7 +47,7 @@
+   const installing=s=>['installing','confirmation','pending','restart'].includes(s.status);
+   const ready=s=>s.status==='ready'||(s.ready===true&&['permission','error'].includes(s.status));
+   const number=new Intl.NumberFormat(en?'en-US':'ar-EG');
+-  const label=s=>({loading:t('جارٍ التحقق من الحالة','Checking status'),installed:t('مثبت وجاهز','Installed and ready'),missing:t('غير مثبت','Not installed'),queued:t('في انتظار التنزيل','Download queued'),downloading:t('جارٍ التنزيل','Downloading'),verifying:t('جارٍ التحقق من الحزمة','Verifying package'),ready:t('جاهز للتثبيت','Ready to install'),paused:t('متوقف مؤقتًا','Paused'),cancelled:t('تم إيقاف التنزيل','Download stopped'),working:t('جارٍ المعالجة','Processing'),installing:t('جارٍ تجهيز التثبيت','Preparing installation'),pending:t('جارٍ التثبيت','Installing'),confirmation:t('أكّد التثبيت في نافذة أندرويد','Confirm Android installation'),restart:t('أعد فتح التطبيق لتفعيل الحزمة','Reopen the app to activate'),permission:t('يحتاج إذن التثبيت','Installation permission required'),error:t('تعذرت العملية','Operation failed'),unavailable:t('غير متاح','Unavailable')})[s.status]||t('غير مثبت','Not installed');
++  const label=s=>({loading:t('جارٍ التحقق من الحالة','Checking status'),installed:t('مثبت وجاهز','Installed and ready'),missing:t('غير مثبت','Not installed'),queued:t('في انتظار التنزيل','Download queued'),downloading:t('جارٍ التنزيل','Downloading'),verifying:t('جارٍ التحقق من الحزمة','Verifying package'),ready:t('جاهز للتثبيت','Ready to install'),paused:t('متوقف مؤقتًا','Paused'),cancelled:t('تم إيقاف التنزيل','Download stopped'),working:t('جارٍ المعالجة','Processing'),installing:t('جارٍ تجهيز التثبيت','Preparing installation'),pending:t('جارٍ التثبيت','Installing'),confirmation:t('أكّد التثبيت في نافذة أندرويد','Confirm Android installation'),restart:t('أعد فتح التطبيق لتفعيل الحزمة','Reopen the app to activate'),recovery:t('الحزمة تحتاج استعادة','Component needs recovery'),permission:t('يحتاج إذن التثبيت','Installation permission required'),error:t('تعذرت العملية','Operation failed'),unavailable:t('غير متاح','Unavailable')})[s.status]||t('غير مثبت','Not installed');
+   const button=(text,kind,m,action,fn,disabled=false)=>{const b=el('button','dc-btn dc-'+kind,text);b.type='button';b.dataset.dcAction=action;b.dataset.dcModule=m.id;b.disabled=disabled||busy.has(m.id);b.onclick=fn;return b};
+   function navigate(m){selected=m.id;draw();}
+   async function invoke(m,method,args={},focus=true){
+@@ -63,11 +63,19 @@
+   function confirmations(m,s,box){
+    const action=el('div','dc-actions');
+    const add=(title,kind,id,fn,disabled)=>action.append(button(title,kind,m,id,fn,disabled));
+-   if(s.status==='installed'){
++   if(s.status==='recovery'){
++    if(s.updateAvailable===true)add(t('تنزيل تحديث الإصلاح','Download recovery update'),'primary','update',()=>invoke(m,'download'));
++    add(t('تثبيت إصلاح من ملف','Install recovery from file'),'secondary','import',()=>invoke(m,'importPackage'));
++    add(t('إزالة الحزمة فقط','Remove component only'),'danger','remove',()=>{if(root.confirm?.(t('إزالة الحزمة فقط مع الاحتفاظ ببيانات التطبيق؟','Remove only the component, keeping app data?')))void invoke(m,'removePackage',{confirm:true},false);});
++   }else if(s.status==='installed'){
+     if(s.updateAvailable===true)add(t('تحديث الحزمة','Update component'),'primary','update',()=>invoke(m,'download'));
+     if(m.id==='tabloh_smart'){
+      add(t('فتح Smart Drive','Open Smart Drive'),'primary','open-drive',()=>actions.openSmart?.('smart'));
+      add(t('فتح Smart Home','Open Smart Home'),'secondary','open-home',()=>actions.openSmart?.('smart-home'));
++     for(const extension of extensionRows){
++      if(extension.blocked)box.append(el('p','dc-note',extension.label+' — '+t('متوقف بعد تعثر التشغيل','Disabled after failed startup')));
++      else add(extension.label,'secondary','launcher-'+extension.id,()=>actions.openLauncher?.(extension.id));
++     }
+     }else if(m.id==='navigation'){add(t('إعدادات الملاحة','Navigation settings'),'primary','open-nav',()=>actions.openNavigation?.());}
+     add(t('تثبيت تحديث من ملف','Install update from file'),'secondary','import',()=>invoke(m,'importPackage'));
+     add(t('إزالة الحزمة','Remove component'),'danger','remove',()=>{if(root.confirm?.(t('إزالة هذه الحزمة فقط؟ بياناتك وعربياتك ورحلاتك ستظل محفوظة.','Remove only this component? Your vehicles, trips and records will remain.')))void invoke(m,'removePackage',{confirm:true},false);});
+@@ -208,6 +216,13 @@
+     const prev=JSON.stringify([...states]);const rows=await Promise.all(modules.map(async m=>[m.id,await status(m.id)]));
+     if(stopped||!host.isConnected)return;
+     for(const [id,data] of rows){states.set(id,{...states.get(id),...data});
++     if(id==='tabloh_smart'&&data.installed&&actions.listLaunchers&&extensionRevision!==data.installedRevision){
++      extensionRevision=data.installedRevision;
++      void Promise.resolve(actions.listLaunchers()).then(r=>{
++       extensionRows=Array.isArray(r?.launchers)?r.launchers.filter(x=>typeof x?.label==='string'&&/^[a-z][a-z0-9-]{2,47}$/.test(x.id)):[];
++       if(host.isConnected&&!stopped)draw();
++      }).catch(()=>{extensionRevision=null;});
++     }else if(id==='tabloh_smart'&&!data.installed){extensionRows=[];extensionRevision=null;}
+      if(!catalogChecked.has(id)&&bridge()?.catalogInfo){
+       catalogChecked.add(id);void bridge().catalogInfo({module:id}).then(r=>{if(!stopped&&host.isConnected&&Number(r?.bytes)>0){states.set(id,{...states.get(id),listedBytes:Number(r.bytes),availableRevision:r.availableRevision??states.get(id)?.availableRevision});void refresh();draw();}}).catch(()=>{if(host.isConnected)draw()});
+      }
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentPackage.java b/android/app/src/main/java/com/altabloh/app/ComponentPackage.java
+index 3511a12..e208672 100644
+--- a/android/app/src/main/java/com/altabloh/app/ComponentPackage.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentPackage.java
+@@ -18,7 +18,7 @@ import org.json.JSONObject;
+ /** Fixed, signed QA module catalog. Never treats arbitrary downloads as executable modules. */
+ final class ComponentPackage {
+     static final String PACKAGE="com.altabloh.app";
+-    static final long VERSION=1020900L;
++    static final long VERSION=1030000L;
+     static final String MODULE="receipt_ocr",FILE="receipt_ocr.apk";
+     static final int MAX_APK=12*1024*1024;
+     final byte[] apk; final File apkFile; final ComponentSpec spec; final int revision;
+@@ -42,12 +42,15 @@ final class ComponentPackage {
+     }
+     static Catalog verifyCatalog(byte[] catalog,byte[] sig,PublicKey signer)throws Exception{return verifyCatalog(catalog,sig,signer,ocr());}
+     static Catalog verifyCatalog(byte[] catalog,byte[] sig,PublicKey signer,ComponentSpec spec)throws Exception{
++        return verifyCatalog(catalog,sig,signer,spec,VERSION);
++    }
++    static Catalog verifyCatalog(byte[] catalog,byte[] sig,PublicKey signer,ComponentSpec spec,long build)throws Exception{
+         if(catalog.length>8192||sig.length>1024)throw new IOException("size-limit");
+         Signature verifier=Signature.getInstance("SHA256withRSA");verifier.initVerify(signer);verifier.update(catalog);
+         if(!verifier.verify(sig))throw new IOException("catalog-signature");
+         JSONObject m=new JSONObject(new String(catalog,java.nio.charset.StandardCharsets.UTF_8));
+         int schema=m.optInt("schema");
+-        if((schema!=1&&schema!=2)||!PACKAGE.equals(m.optString("package"))||m.optLong("versionCode")!=VERSION||!spec.id.equals(m.optString("module"))||!spec.file.equals(m.optString("file"))||!spec.abi.equals(m.optString("abi","")))throw new IOException("catalog-identity");
++        if((schema!=1&&schema!=2)||!PACKAGE.equals(m.optString("package"))||m.optLong("versionCode")!=build||!spec.id.equals(m.optString("module"))||!spec.file.equals(m.optString("file"))||!spec.abi.equals(m.optString("abi","")))throw new IOException("catalog-identity");
+         long bytes=m.optLong("bytes");String sha=m.optString("sha256");
+         if(bytes<1||bytes>spec.max||!sha.matches("[0-9a-f]{64}"))throw new IOException("catalog-payload-metadata");
+         int revision=0;
+diff --git a/android/app/src/main/java/com/altabloh/app/CoreInstallReceiver.java b/android/app/src/main/java/com/altabloh/app/CoreInstallReceiver.java
+new file mode 100644
+index 0000000..76db4cf
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/CoreInstallReceiver.java
+@@ -0,0 +1,25 @@
++package com.altabloh.app;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.pm.PackageInstaller;
++import android.os.Build;
++
++/** Explicit result callback survives replacement of the base process. */
++public final class CoreInstallReceiver extends BroadcastReceiver {
++    @Override public void onReceive(Context c,Intent i){
++        if(!CoreSplitUpgrade.ACTION.equals(i.getAction()))return;
++        int id=i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,-1);
++        if(id<0||id!=i.getIntExtra("expected",-2)||id!=CoreSplitUpgrade.journal(c).getInt("session",-3))return;
++        int result=i.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
++        if(result==PackageInstaller.STATUS_PENDING_USER_ACTION){
++            Intent confirm=Build.VERSION.SDK_INT>=33?i.getParcelableExtra(Intent.EXTRA_INTENT,Intent.class):i.getParcelableExtra(Intent.EXTRA_INTENT);
++            CoreSplitUpgrade.pendingConfirmation=confirm;
++            if(confirm!=null)try{c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));CoreSplitUpgrade.journal(c).edit().putString("state","confirmation").commit();return;}catch(RuntimeException ignored){}
++            // Keep pending journal until the installer really abandons/finishes the session.
++            CoreSplitUpgrade.journal(c).edit().putString("state","confirmation-required").commit();return;
++        }
++        CoreSplitUpgrade.journal(c).edit().putInt("installerStatus",result).commit();
++        CoreSplitUpgrade.reconcile(c,true);
++    }
++}
+diff --git a/android/app/src/main/java/com/altabloh/app/CoreSplitUpgrade.java b/android/app/src/main/java/com/altabloh/app/CoreSplitUpgrade.java
+new file mode 100644
+index 0000000..92e3e58
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/CoreSplitUpgrade.java
+@@ -0,0 +1,100 @@
++package com.altabloh.app;
++
++import android.app.PendingIntent;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.content.pm.PackageInfo;
++import android.content.pm.PackageInstaller;
++import android.os.Build;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.util.Map;
++import java.util.TreeMap;
++import java.util.ArrayList;
++import java.util.List;
++
++/** Stage matching features before one FULL_INSTALL; Android commits atomically and owns consent. */
++final class CoreSplitUpgrade {
++    static volatile Intent pendingConfirmation;
++    static final String ACTION="com.altabloh.app.CORE_INSTALL_RESULT";
++    static final class Plan {
++        final long from,to;
++        final Map<String,Integer> before,after=new TreeMap<>();
++        final List<Part> parts=new ArrayList<>();
++        Plan(long from,long to,Map<String,Integer> before){this.from=from;this.to=to;this.before=before;}
++    }
++    static final class Part {
++        final ComponentSpec spec;
++        final ComponentPackage.Catalog catalog;
++        final File apk;
++        Part(ComponentSpec s,ComponentPackage.Catalog c,File f){spec=s;catalog=c;apk=f;}
++    }
++    static SharedPreferences journal(Context c){return c.getSharedPreferences("appcore-atomic-install-v1",Context.MODE_PRIVATE);}
++    static long version(PackageInfo p){return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;}
++    static PackageInfo info(Context c)throws Exception{return c.getPackageManager().getPackageInfo(c.getPackageName(),0);}
++    static Map<String,Integer> splits(PackageInfo p){return CoreUpgradePolicy.snapshot(p.splitNames,p.splitRevisionCodes);}
++    static Plan stage(Context c,long target)throws Exception{
++        PackageInfo installed=info(c);
++        Plan plan=new Plan(version(installed),target,splits(installed));
++        if(target<=plan.from)throw new IllegalStateException("core-target-version");
++        for(String id:plan.before.keySet()){
++            ComponentSpec s=ComponentSpec.select(id,Build.SUPPORTED_ABIS);
++            ComponentPackage.Catalog cat=TablohComponentsPlugin.offer(c,s,target).checked;
++            File dir=new File(c.getCacheDir(),"core-splits-v"+target+"/"+s.id+"/"+(s.abi.isEmpty()?"common":s.abi));
++            File f=ComponentTransfer.fetch(dir,cat.revision==0?ComponentReleaseHost.githubUrl(s,s.file,target):ComponentReleaseHost.revisionUrl(s,target,cat.revision),s,cat);
++            // Signed current-certificate catalogue authenticates exact feature bytes for target version.
++            ComponentPackage.verifyPayloadFile(cat,f,s);
++            plan.parts.add(new Part(s,cat,f));plan.after.put(id,cat.revision);
++        }
++        CoreUpgradePolicy.validate(plan.from,plan.to,plan.before,plan.after);
++        return plan;
++    }
++    static void write(PackageInstaller.Session session,String name,File apk,long bytes)throws Exception{
++        if(apk.length()!=bytes)throw new IllegalStateException("core-size-changed");
++        try(InputStream in=new FileInputStream(apk);OutputStream out=session.openWrite(name,0,bytes)){
++            byte[] buffer=new byte[65536];long count=0;
++            for(int n;(n=in.read(buffer))!=-1;){count+=n;if(count>bytes)throw new IllegalStateException("core-size-changed");out.write(buffer,0,n);}
++            if(count!=bytes)throw new IllegalStateException("core-size-changed");session.fsync(out);
++        }
++    }
++    static void commit(Context c,Plan plan,File base,long size,String sha)throws Exception{
++        PackageInfo current=info(c);
++        if(version(current)!=plan.from||!splits(current).equals(plan.before))throw new IllegalStateException("core-installed-set-changed");
++        if(!sha.equals(AppCoreApkTransfer.sha256(base)))throw new IllegalStateException("core-base-changed");
++        for(Part part:plan.parts)ComponentPackage.verifyPayloadFile(part.catalog,part.apk,part.spec);
++        PackageInstaller pi=c.getPackageManager().getPackageInstaller();
++        if(!pi.getMySessions().isEmpty())throw new IllegalStateException("core-session-busy");
++        PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
++        p.setAppPackageName(c.getPackageName());
++        long total=size;for(Part part:plan.parts)total+=part.catalog.bytes;
++        p.setSize(total);
++        if(Build.VERSION.SDK_INT>=31)p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
++        int id=pi.createSession(p);boolean committed=false;
++        try(PackageInstaller.Session session=pi.openSession(id)){
++            write(session,"base.apk",base,size);
++            for(Part part:plan.parts)write(session,part.spec.file,part.apk,part.catalog.bytes);
++            Intent reply=new Intent(c,CoreInstallReceiver.class).setAction(ACTION).putExtra("expected",id);
++            int flags=PendingIntent.FLAG_UPDATE_CURRENT;if(Build.VERSION.SDK_INT>=31)flags|=PendingIntent.FLAG_MUTABLE;
++            PendingIntent callback=PendingIntent.getBroadcast(c,id,reply,flags);
++            if(!journal(c).edit().putInt("session",id).putLong("from",plan.from).putLong("target",plan.to)
++                  .putString("before",CoreUpgradePolicy.encode(plan.before)).putString("after",CoreUpgradePolicy.encode(plan.after))
++                  .putString("state","pending").commit())throw new IllegalStateException("core-journal-write");
++            session.commit(callback.getIntentSender());committed=true;
++        }finally{
++            if(!committed){try{pi.abandonSession(id);}catch(Exception ignored){}journal(c).edit().remove("session").putString("state","failed").commit();}
++        }
++    }
++    static synchronized String reconcile(Context c,boolean finished){
++        SharedPreferences j=journal(c);int id=j.getInt("session",-1);
++        if(id<0)return j.getString("state","idle");
++        if(!finished)try{if(c.getPackageManager().getPackageInstaller().getSessionInfo(id)!=null)return j.getString("state","pending");}
++        catch(Exception ignored){return "unconfirmed";}
++        String result="unconfirmed";
++        try{PackageInfo p=info(c);result=CoreUpgradePolicy.result(version(p),CoreUpgradePolicy.encode(splits(p)),j.getLong("from",-1),j.getLong("target",-1),j.getString("before","!"),j.getString("after","!"));}
++        catch(Exception ignored){}
++        pendingConfirmation=null;j.edit().remove("session").putString("state",result).commit();return result;
++    }
++}
+diff --git a/android/app/src/main/java/com/altabloh/app/CoreUpgradePolicy.java b/android/app/src/main/java/com/altabloh/app/CoreUpgradePolicy.java
+new file mode 100644
+index 0000000..f04ae93
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/CoreUpgradePolicy.java
+@@ -0,0 +1,32 @@
++package com.altabloh.app;
++
++import java.util.Map;
++import java.util.TreeMap;
++
++/** A full package update must retain exactly the installed known feature set. */
++final class CoreUpgradePolicy {
++    static Map<String,Integer> snapshot(String[] names,int[] revisions) {
++        Map<String,Integer> result=new TreeMap<>();
++        if(names==null||names.length==0){if(revisions!=null&&revisions.length!=0)throw new IllegalArgumentException("core-split-metadata");return result;}
++        if(revisions==null||names.length!=revisions.length)throw new IllegalArgumentException("core-split-metadata");
++        for(int i=0;i<names.length;i++){
++            if(!ComponentSpec.known(names[i])||revisions[i]<0||result.put(names[i],revisions[i])!=null)
++                throw new IllegalArgumentException("core-split-unknown");
++        }
++        return result;
++    }
++    static String encode(Map<String,Integer> map){
++        StringBuilder out=new StringBuilder();
++        for(Map.Entry<String,Integer> e:new TreeMap<>(map).entrySet())out.append(e.getKey()).append('=').append(e.getValue()).append(';');
++        return out.toString();
++    }
++    static void validate(long current,long target,Map<String,Integer> before,Map<String,Integer> staged){
++        if(target<=current||!before.keySet().equals(staged.keySet())||staged.values().stream().anyMatch(v->v==null||v<0))
++            throw new IllegalArgumentException("core-split-plan");
++    }
++    static String result(long actual,String actualSplits,long before,long target,String oldSplits,String targetSplits){
++        if(actual==target&&targetSplits.equals(actualSplits))return "installed";
++        if(actual==before&&oldSplits.equals(actualSplits))return "unchanged";
++        return "unconfirmed";
++    }
++}
+diff --git a/android/app/src/main/java/com/altabloh/app/MainActivity.java b/android/app/src/main/java/com/altabloh/app/MainActivity.java
+index 61b67a5..67f3d07 100644
+--- a/android/app/src/main/java/com/altabloh/app/MainActivity.java
++++ b/android/app/src/main/java/com/altabloh/app/MainActivity.java
+@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
+   TablohStartupDiagnostics.install(this);ch.deletescape.lawnchair.SmartModeDiagnostics.event("app.start");
+   TablohBridgeRegistration.register(this);registerPlugin(SmartDriveEntryPlugin.class);registerPlugin(TablohComponentsPlugin.class);super.onCreate(state);
+   ch.deletescape.lawnchair.SmartModeDiagnostics.event("app.host-ready");
++  // Reconcile interrupted or completed Core sessions against the actual package before displaying status.
++  CoreSplitUpgrade.reconcile(this,false);
+   Intent initial=getIntent();if(initial!=null&&Intent.ACTION_MAIN.equals(initial.getAction())&&initial.hasCategory(Intent.CATEGORY_LAUNCHER)&&initial.getStringExtra(SmartModule.EXTRA_MAIN_ROUTE)==null){
+    for(String id:ComponentSpec.IDS)if(TablohComponentsPlugin.prefs(this,id).getBoolean("showCompletion",false)&&TablohComponentsPlugin.splitInstalled(this,id)){
+     TablohComponentsPlugin.prefs(this,id).edit().remove("showCompletion").apply();initial.putExtra(SmartModule.EXTRA_MAIN_ROUTE,"#/settings/components");break;
+diff --git a/android/app/src/main/java/com/altabloh/app/SmartDriveEntryPlugin.java b/android/app/src/main/java/com/altabloh/app/SmartDriveEntryPlugin.java
+index 0801da5..a9b12be 100644
+--- a/android/app/src/main/java/com/altabloh/app/SmartDriveEntryPlugin.java
++++ b/android/app/src/main/java/com/altabloh/app/SmartDriveEntryPlugin.java
+@@ -11,5 +11,18 @@ import com.getcapacitor.annotation.CapacitorPlugin;
+   if(!SmartModule.open(getActivity(),null,"smart".equals(surface)?SmartHomeEntryMode.SMART_DRIVE:SmartHomeEntryMode.SMART_HOME,call.getString("panel"))){SmartModule.openComponentCenter(getActivity());call.resolve(new JSObject().put("componentRequired",true));return;}
+   call.resolve(new JSObject().put("separateTask",true));
+  });}
++ @PluginMethod public void listLaunchers(PluginCall call){getActivity().runOnUiThread(()->{
++  if(!local()){call.reject("smart-drive-context-invalid");return;}
++  JSArray list=new JSArray();
++  for(SmartLauncherRegistry.Entry e:SmartLauncherRegistry.extensions(getContext()))
++   list.put(new JSObject().put("id",e.id).put("label",e.label).put("blocked",SmartLauncherRegistry.blocked(getContext(),e.id)));
++  call.resolve(new JSObject().put("launchers",list));
++ });}
++ @PluginMethod public void openLauncher(PluginCall call){getActivity().runOnUiThread(()->{
++  if(!local()){call.reject("smart-drive-context-invalid");return;}
++  String id=call.getString("id","");
++  if(!SmartLauncherRegistry.open(getActivity(),id)){call.reject("smart-drive-launch-failed");return;}
++  call.resolve(new JSObject().put("separateTask",true));
++ });}
+  @PluginMethod public void diagnostics(PluginCall call){getActivity().runOnUiThread(()->{if(!local()){call.reject("diagnostics-unavailable");return;}try{TablohStartupDiagnostics.show(getActivity(),call.getString("language",""));call.resolve();}catch(RuntimeException e){call.reject("diagnostics-unavailable");}});}
+ }
+diff --git a/android/app/src/main/java/com/altabloh/app/SmartLauncherPolicy.java b/android/app/src/main/java/com/altabloh/app/SmartLauncherPolicy.java
+new file mode 100644
+index 0000000..0ea9b64
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/SmartLauncherPolicy.java
+@@ -0,0 +1,15 @@
++package com.altabloh.app;
++
++/** Stable manifest extension contract; never accepts arbitrary class names or code URLs from JS. */
++final class SmartLauncherPolicy {
++    static final String PREFIX="com.altabloh.app.smart.launchers.";
++    static boolean valid(String id,String className,int contract,boolean enabled,boolean exported,boolean correctSplit){
++        return id!=null&&id.matches("[a-z][a-z0-9-]{2,47}")&&!"smart-home".equals(id)&&!"smart".equals(id)&&
++            className!=null&&className.startsWith(PREFIX)&&className.matches("[A-Za-z0-9_.$]+")&&
++            contract==1&&enabled&&!exported&&correctSplit;
++    }
++    static String stamp(long build,int revision,String id){return build+":"+revision+":"+id;}
++    static boolean interrupted(String pending,String expected,String process,String currentProcess){
++        return expected.equals(pending)&&!currentProcess.equals(process);
++    }
++}
+diff --git a/android/app/src/main/java/com/altabloh/app/SmartLauncherRegistry.java b/android/app/src/main/java/com/altabloh/app/SmartLauncherRegistry.java
+new file mode 100644
+index 0000000..06f9da9
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/SmartLauncherRegistry.java
+@@ -0,0 +1,84 @@
++package com.altabloh.app;
++
++import android.app.Activity;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.content.pm.ActivityInfo;
++import android.content.pm.PackageInfo;
++import android.content.pm.PackageManager;
++import android.os.Build;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.HashSet;
++import java.util.Map;
++
++/** Discover only non-exported activities declared in our installed, signed Smart feature.
++ * API 24/25 have no ActivityInfo.splitName; package-local metadata and class namespace
++ * remain mandatory. No remote class loader or externally supplied component names.
++ */
++public final class SmartLauncherRegistry {
++    private static final String PROCESS=java.util.UUID.randomUUID().toString();
++    static final String META_ID="com.altabloh.smart.launcher.id",META_API="com.altabloh.smart.launcher.api";
++    static final class Entry {
++        final String id,label,className;
++        Entry(String id,String label,String className){this.id=id;this.label=label;this.className=className;}
++    }
++    static SharedPreferences prefs(Context c){return c.getSharedPreferences("smart_mode_home_entry",Context.MODE_PRIVATE);}
++    static SharedPreferences health(Context c){return c.getSharedPreferences("smart-extension-startup-v1",Context.MODE_PRIVATE);}
++    static String selected(Context c){return prefs(c).getString("surface","smart-home");}
++    static List<Entry> extensions(Context c){
++        List<Entry> result=new ArrayList<>();
++        if(!SmartModule.installed(c))return result;
++        try{
++            PackageManager pm=c.getPackageManager();PackageInfo p=pm.getPackageInfo(c.getPackageName(),PackageManager.GET_ACTIVITIES|PackageManager.GET_META_DATA);
++            if(p.activities==null)return result;Map<String,Entry> found=new java.util.TreeMap<>();HashSet<String> duplicates=new HashSet<>();
++            for(ActivityInfo a:p.activities){
++                if(a.metaData==null||!c.getPackageName().equals(a.packageName)||a.targetActivity!=null||!c.getApplicationInfo().processName.equals(a.processName))continue;
++                String id=a.metaData.getString(META_ID);
++                boolean correctSplit=Build.VERSION.SDK_INT<26||SmartModule.MODULE.equals(a.splitName);
++                if(!SmartLauncherPolicy.valid(id,a.name,a.metaData.getInt(META_API,0),a.enabled,a.exported,correctSplit))continue;
++                if(found.containsKey(id)){duplicates.add(id);continue;}
++                CharSequence label=a.loadLabel(pm);
++                found.put(id,new Entry(id,label==null?id:label.toString(),a.name));
++            }
++            for(Map.Entry<String,Entry> e:found.entrySet())if(!duplicates.contains(e.getKey()))result.add(e.getValue());
++        }catch(Exception ignored){}
++        return result;
++    }
++    static Entry find(Context c,String id){for(Entry e:extensions(c))if(e.id.equals(id))return e;return null;}
++    static String stamp(Context c,String id){return SmartLauncherPolicy.stamp(ComponentPackage.VERSION,TablohComponentsPlugin.installedRevision(c,SmartModule.MODULE),id);}
++    static boolean blocked(Context c,String id){
++        String stamp=stamp(c,id);SharedPreferences h=health(c);
++        if(SmartLauncherPolicy.interrupted(h.getString("pending",""),stamp,h.getString("process",""),PROCESS)){
++            h.edit().remove("pending").putString("blocked:"+id,stamp).commit();return true;
++        }
++        return stamp.equals(h.getString("blocked:"+id,""));
++    }
++    static boolean choose(Context c,String id){
++        if(find(c,id)==null||blocked(c,id))return false;
++        return prefs(c).edit().putString("surface",id).commit();
++    }
++    static boolean open(Activity from,String id){
++        Entry e=find(from,id);
++        if(e==null||TablohComponentsPlugin.installedRevision(from,SmartModule.MODULE)<0||blocked(from,id))return false;
++        for(Entry other:extensions(from))blocked(from,other.id);
++        String stamp=stamp(from,id);
++        if(!health(from).edit().putString("pending",stamp).putString("process",PROCESS).commit())return false;
++        try{
++            from.startActivity(new Intent().setComponent(new ComponentName(from.getPackageName(),e.className))
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));
++            return true;
++        }catch(RuntimeException|LinkageError failure){
++            health(from).edit().remove("pending").putString("blocked:"+id,stamp).commit();return false;
++        }
++    }
++    /** Extension calls only after its initial UI and required services are usable. */
++    public static void markReady(Activity activity,String id){
++        Entry e=find(activity,id);
++        if(e==null||!e.className.equals(activity.getClass().getName()))return;
++        SharedPreferences h=health(activity);
++        if(stamp(activity,id).equals(h.getString("pending","")))h.edit().remove("pending").commit();
++    }
++}
+diff --git a/android/app/src/main/java/com/altabloh/app/SmartModule.java b/android/app/src/main/java/com/altabloh/app/SmartModule.java
+index b7d38a9..4a042bf 100644
+--- a/android/app/src/main/java/com/altabloh/app/SmartModule.java
++++ b/android/app/src/main/java/com/altabloh/app/SmartModule.java
+@@ -22,6 +22,11 @@ final class SmartModule {
+  }
+  static boolean open(Activity from,Intent original,SmartHomeEntryMode mode,String panel){
+   if(!installed(from))return false;
++  if(original!=null&&Intent.ACTION_MAIN.equals(original.getAction())&&original.hasCategory(Intent.CATEGORY_HOME)){
++   String selected=SmartLauncherRegistry.selected(from);
++   if(!"smart".equals(selected)&&!"smart-home".equals(selected)&&SmartLauncherRegistry.open(from,selected))return true;
++   // Unknown, removed or startup-failed extension falls back to the existing Home host.
++  }
+   try{from.startActivity(target(from,original,mode,panel));return true;}catch(RuntimeException e){return false;}
+  }
+  static void openComponentCenter(Activity from){
+diff --git a/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java b/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
+index 6f2903d..eb8d707 100644
+--- a/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
++++ b/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
+@@ -219,7 +219,7 @@ public class TablohAppCorePlugin extends Plugin {
+         if(!UPDATE_BUSY.compareAndSet(false,true)){call.reject("Update operation busy");return;}
+         Context context=getContext().getApplicationContext();
+         UPDATE_EXEC.execute(()->{
+-            boolean handedToUi=false;
++            boolean handedToUi=false, componentLock=false;
+             try{
+                 if(!UPDATE_PACKAGE.equals(context.getPackageName())||!AppCoreApkTransfer.initialUrl(java.net.URI.create(url)))throw new IllegalStateException("Wrong update identity");
+                 PackageManager pm=context.getPackageManager();
+@@ -232,38 +232,69 @@ public class TablohAppCorePlugin extends Plugin {
+                 android.content.pm.PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),flags);
+                 if(archive==null||!UPDATE_PACKAGE.equals(archive.packageName)||packageVersion(archive)!=code||
+                     !version.equals(archive.versionName)||!signer.equals(singleSigner(archive)))throw new IllegalStateException("APK identity verification failed");
++                if(!TablohComponentsPlugin.BUSY.compareAndSet(false,true))throw new IllegalStateException("Component update busy");
++                componentLock=true;
++                CoreSplitUpgrade.reconcile(context,false);
++                if(CoreSplitUpgrade.journal(context).getInt("session",-1)>=0)throw new IllegalStateException("Core install busy");
++                for(String id:ComponentSpec.IDS)if(TablohComponentsPlugin.pendingSession(context,id))throw new IllegalStateException("Component install busy");
+                 // Native server read prevents a direct bridge invocation from skipping the policy.
+                 requirePublishedUpdate(url,sha,signer,version,code,size,revision,installedCode);
+                 android.app.Activity activity=getActivity();
+                 if(activity==null)throw new IllegalStateException("No foreground activity");
+-                activity.runOnUiThread(()->{
+-                    try{
+-                        if(activity.isFinishing()||activity.isDestroyed()||!activity.hasWindowFocus())throw new IllegalStateException("App not in foreground");
+-                        JSObject out=new JSObject();
+-                        if(Build.VERSION.SDK_INT>=26&&!pm.canRequestPackageInstalls()){
+-                            Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+-                                android.net.Uri.parse("package:"+UPDATE_PACKAGE));
+-                            activity.startActivity(settings);
+-                            out.put("status","permission_required");
+-                        }else{
+-                            android.net.Uri content=androidx.core.content.FileProvider.getUriForFile(context,UPDATE_PACKAGE+".appcore.update",file);
+-                            Intent install=new Intent(Intent.ACTION_VIEW);
+-                            install.setDataAndType(content,"application/vnd.android.package-archive");
+-                            install.setClipData(android.content.ClipData.newRawUri("APK",content));
+-                            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+-                            activity.startActivity(install);
+-                            out.put("status","installer_opened");
+-                        }
+-                        // Android owns the confirmation and result. Never claim installation succeeded.
+-                        call.resolve(out);
+-                    }catch(Exception e){call.reject("Could not open Android installer");}
+-                    finally{UPDATE_BUSY.set(false);}
+-                });
++                if(Build.VERSION.SDK_INT>=26&&!pm.canRequestPackageInstalls()){
++                    activity.runOnUiThread(()->{
++                        try{
++                            activity.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
++                                android.net.Uri.parse("package:"+UPDATE_PACKAGE)));
++                            call.resolve(new JSObject().put("status","permission_required"));
++                        }catch(Exception e){call.reject("Could not open installation settings");}
++                        finally{TablohComponentsPlugin.BUSY.set(false);UPDATE_BUSY.set(false);}
++                    });
++                }else{
++                    // No mutation until every matching target-build feature has been authenticated and staged.
++                    CoreSplitUpgrade.Plan plan=CoreSplitUpgrade.stage(context,code);
++                    requirePublishedUpdate(url,sha,signer,version,code,size,revision,installedCode);
++                    if(activity.isFinishing()||activity.isDestroyed()||!activity.hasWindowFocus())throw new IllegalStateException("App not in foreground");
++                    CoreSplitUpgrade.commit(context,plan,file,size,sha);
++                    call.resolve(new JSObject().put("status","installer_pending"));
++                    TablohComponentsPlugin.BUSY.set(false);UPDATE_BUSY.set(false);
++                }
+                 handedToUi=true;
+             }catch(Exception e){call.reject("Update policy or package verification failed");}
+-            finally{if(!handedToUi)UPDATE_BUSY.set(false);}
++            finally{if(!handedToUi){if(componentLock)TablohComponentsPlugin.BUSY.set(false);UPDATE_BUSY.set(false);}}
++        });
++    }
++
++    @PluginMethod public void resumeAtomicUpdate(PluginCall call){
++        getActivity().runOnUiThread(()->{
++            Context c=getContext().getApplicationContext();
++            if(!TablohComponentsPlugin.isMainDocument(android.net.Uri.parse(getBridge().getWebView().getUrl()))){call.reject("Update context invalid");return;}
++            String state=CoreSplitUpgrade.reconcile(c,false);
++            Intent confirm=CoreSplitUpgrade.pendingConfirmation;
++            if(confirm!=null&&("confirmation".equals(state)||"confirmation-required".equals(state))){
++                try{getActivity().startActivity(confirm);call.resolve(new JSObject().put("status","installer_pending"));return;}catch(RuntimeException ignored){}
++            }
++            call.reject("No pending confirmation; cancel the outstanding session before retrying");
+         });
+     }
++    @PluginMethod public void cancelAtomicUpdate(PluginCall call){
++        getActivity().runOnUiThread(()->{
++            Context c=getContext().getApplicationContext();
++            if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||!TablohComponentsPlugin.isMainDocument(android.net.Uri.parse(getBridge().getWebView().getUrl()))){call.reject("Update cancellation not confirmed");return;}
++            if(!TablohComponentsPlugin.BUSY.compareAndSet(false,true)){call.reject("Update busy");return;}
++            try{
++                CoreSplitUpgrade.reconcile(c,false);int id=CoreSplitUpgrade.journal(c).getInt("session",-1);
++                if(id>=0)c.getPackageManager().getPackageInstaller().abandonSession(id);
++                call.resolve(new JSObject().put("status",CoreSplitUpgrade.reconcile(c,false)));
++            }catch(Exception e){call.reject("Could not cancel installer session");}
++            finally{TablohComponentsPlugin.BUSY.set(false);}
++        });
++    }
++    @PluginMethod public void atomicUpdateStatus(PluginCall call){
++        Context c=getContext().getApplicationContext();
++        call.resolve(new JSObject().put("status",CoreSplitUpgrade.reconcile(c,false))
++            .put("target",CoreSplitUpgrade.journal(c).getLong("target",-1)));
++    }
+ 
+     @Override protected void handleOnResume(){
+         super.handleOnResume();AppCoreUpdateNotice.lifecycle(this,true);
+diff --git a/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java b/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
+index 1187f1d..74b399f 100644
+--- a/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
++++ b/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
+@@ -34,7 +34,7 @@ import javax.net.ssl.HttpsURLConnection;
+ public final class TablohComponentsPlugin extends Plugin {
+     private static final String ASSET="public/assets/vendor/receipt-ocr/tesseract.min.js";
+     static final String HOST="https://3al-tabloh-components.pages.dev/release/v"+ComponentPackage.VERSION+"/";
+-    private static final AtomicBoolean BUSY=new AtomicBoolean();
++    static final AtomicBoolean BUSY=new AtomicBoolean();
+     private static final Executor EXEC=Executors.newSingleThreadExecutor();
+     private static final Executor METADATA=Executors.newFixedThreadPool(2);
+     static final String PREF="optional-component-pilot-v1";
+@@ -102,7 +102,7 @@ public final class TablohComponentsPlugin extends Plugin {
+         if(version!=ComponentPackage.VERSION||signers==null||signers.length!=1)throw new IllegalStateException("invalid-installed-version");
+         return CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(signers[0].toByteArray())).getPublicKey();
+     }
+-    private static boolean pendingSession(Context c,String module){
++    static boolean pendingSession(Context c,String module){
+         SharedPreferences state=prefs(c,module);int id=state.getInt("session",-1);
+         if(id<0)return false;
+         try{if(c.getPackageManager().getPackageInstaller().getSessionInfo(id)!=null)return true;}catch(Exception ignored){}
+@@ -127,6 +127,7 @@ public final class TablohComponentsPlugin extends Plugin {
+             call.resolve(new JSObject().put("status","permission"));return false;
+         }
+         if(!BUSY.compareAndSet(false,true)){call.reject("component-busy");return false;}
++        if(CoreSplitUpgrade.journal(getContext()).getInt("session",-1)>=0){CoreSplitUpgrade.reconcile(getContext(),false);if(CoreSplitUpgrade.journal(getContext()).getInt("session",-1)>=0){BUSY.set(false);call.reject("component-busy");return false;}}
+         return true;
+     }
+     @PluginMethod public void status(PluginCall call){getActivity().runOnUiThread(()->{
+@@ -140,9 +141,9 @@ public final class TablohComponentsPlugin extends Plugin {
+         int availableRevision=job.getInt("availableRevision",-1);
+         boolean update=ComponentRevisionPolicy.updateAvailable(installedRevision,floor,availableRevision);
+         boolean ready=ComponentDownloads.ready(c,spec)&&ComponentRevisionPolicy.permits(installedRevision,floor,job.getInt("readyRevision",0));
+-        String state="preparing".equals(saved)&&BUSY.get()?"installing":awaiting?("confirmation".equals(saved)?"confirmation":"installing"):present&&!update&&!ready&&!ComponentDownloads.active(transfer)?"installed":split&&!present?"restart":
++        String state="preparing".equals(saved)&&BUSY.get()?"installing":awaiting?("confirmation".equals(saved)?"confirmation":"installing"):present&&!update&&!ready&&!ComponentDownloads.active(transfer)?"installed":
+             ComponentDownloads.active(transfer)?transfer:"permission".equals(saved)&&ready?"permission":"error".equals(saved)&&ready?"error":("ready".equals(transfer)&&ready)?"ready":
+-            ("error".equals(transfer)||"paused".equals(transfer)||"cancelled".equals(transfer))?transfer:"error".equals(saved)?"error":present?"installed":"missing";
++            ("error".equals(transfer)||"paused".equals(transfer)||"cancelled".equals(transfer))?transfer:"error".equals(saved)?"error":present?"installed":split?"recovery":"missing";
+         String code="error".equals(state)?(job.getString("code","").isEmpty()?installer.getString("error","component-install-or-verification-failed"):job.getString("code","")):"";
+         call.resolve(new JSObject().put("status",state).put("installed",present&&!awaiting).put("installedRevision",installedRevision).put("availableRevision",availableRevision).put("updateAvailable",update).put("splitPresent",split)
+             .put("ready",ready&&!ComponentDownloads.active(transfer)&&!awaiting).put("received",job.getLong("received",0))
+@@ -163,7 +164,10 @@ public final class TablohComponentsPlugin extends Plugin {
+         return ComponentReleaseHost.url(spec,name,ComponentPackage.PACKAGE,ComponentPackage.VERSION,HOST);
+     }
+     static byte[] fetch(ComponentSpec spec,String name,int max,String stage)throws Exception{
+-        HttpsURLConnection c=ComponentReleaseHost.open(componentUrl(spec,name),stage,0,()->false);
++        return fetchUrl(componentUrl(spec,name),max,stage);
++    }
++    static byte[] fetchUrl(URL url,int max,String stage)throws Exception{
++        HttpsURLConnection c=ComponentReleaseHost.open(url,stage,0,()->false);
+         try{
+             int http=c.getResponseCode();if(http!=200)throw new TransferFailure("component-"+stage+"-http-"+http);
+             String encoding=c.getContentEncoding();if(encoding!=null&&!"identity".equalsIgnoreCase(encoding))throw new TransferFailure("component-"+stage+"-encoding");
+@@ -171,19 +175,25 @@ public final class TablohComponentsPlugin extends Plugin {
+             try(InputStream in=c.getInputStream()){return ComponentPackage.bounded(in,max);}
+         }finally{c.disconnect();}
+     }
++    static byte[] fetchForBuild(ComponentSpec s,String name,int max,String stage,long build)throws Exception{
++        return build==ComponentPackage.VERSION?fetch(s,name,max,stage):fetchUrl(ComponentReleaseHost.githubUrl(s,name,build),max,stage);
++    }
+     static final class SignedOffer {
+         final byte[] catalog,sig; final ComponentPackage.Catalog checked;
+         SignedOffer(byte[] catalog,byte[] sig,ComponentPackage.Catalog checked){this.catalog=catalog;this.sig=sig;this.checked=checked;}
+     }
+     static SignedOffer offer(Context c,ComponentSpec s)throws Exception{
++        return offer(c,s,ComponentPackage.VERSION);
++    }
++    static SignedOffer offer(Context c,ComponentSpec s,long build)throws Exception{
+         byte[] catalog,sig;
+         boolean update=false;
+-        if(ComponentPackage.VERSION>1020800L&&"com.altabloh.app".equals(ComponentPackage.PACKAGE)){
+-            try{catalog=fetch(s,"update.catalog.json",8192,"catalog");update=true;}
+-            catch(TransferFailure e){if(!"component-catalog-http-404".equals(e.code))throw e;catalog=fetch(s,"catalog.json",8192,"catalog");}
+-        }else catalog=fetch(s,"catalog.json",8192,"catalog");
+-        sig=fetch(s,update?"update.catalog.sig":"catalog.sig",1024,"signature");
+-        ComponentPackage.Catalog checked=ComponentPackage.verifyCatalog(catalog,sig,currentSigner(c),s);
++        if(build>1020800L&&"com.altabloh.app".equals(ComponentPackage.PACKAGE)){
++            try{catalog=fetchForBuild(s,"update.catalog.json",8192,"catalog",build);update=true;}
++            catch(TransferFailure e){if(!"component-catalog-http-404".equals(e.code))throw e;catalog=fetchForBuild(s,"catalog.json",8192,"catalog",build);}
++        }else catalog=fetchForBuild(s,"catalog.json",8192,"catalog",build);
++        sig=fetchForBuild(s,update?"update.catalog.sig":"catalog.sig",1024,"signature",build);
++        ComponentPackage.Catalog checked=ComponentPackage.verifyCatalog(catalog,sig,currentSigner(c),s,build);
+         if(update!=(checked.revision>0))throw new java.io.IOException("catalog-revision");
+         return new SignedOffer(catalog,sig,checked);
+     }
+diff --git a/android/tabloh_smart/src/main/java/com/altabloh/app/SmartDefaultHomeSettings.java b/android/tabloh_smart/src/main/java/com/altabloh/app/SmartDefaultHomeSettings.java
+index 10cafd5..3045a75 100644
+--- a/android/tabloh_smart/src/main/java/com/altabloh/app/SmartDefaultHomeSettings.java
++++ b/android/tabloh_smart/src/main/java/com/altabloh/app/SmartDefaultHomeSettings.java
+@@ -34,15 +34,24 @@ final class SmartDefaultHomeSettings {
+         if(!owner.canEdit())return;
+         Activity a=owner.activity;
+         final SmartHomeEntryMode[] values=SmartHomeEntryMode.values();
+-        final String[] labels={"Smart Home (AutoSmart)", "Smart Drive"};
++        java.util.List<SmartLauncherRegistry.Entry> entries=SmartLauncherRegistry.extensions(a);
++        java.util.List<String> labelsList=new java.util.ArrayList<>();
++        labelsList.add("Smart Home (AutoSmart)");labelsList.add("Smart Drive");
++        final java.util.List<SmartLauncherRegistry.Entry> usable=new java.util.ArrayList<>();
++        for(SmartLauncherRegistry.Entry entry:entries)if(!SmartLauncherRegistry.blocked(a,entry.id)){usable.add(entry);labelsList.add(entry.label);}
++        final String[] labels=labelsList.toArray(new String[0]);
+         final int[] draft={selected(a).ordinal()};
++        for(int i=0;i<usable.size();i++)if(usable.get(i).id.equals(SmartLauncherRegistry.selected(a)))draft[0]=i+values.length;
+         owner.show(new AlertDialog.Builder(a).setTitle(owner.t("الشاشة الرئيسية الافتراضية","Default home screen"))
+             .setSingleChoiceItems(labels,draft[0],(d,i)->draft[0]=i)
+             .setNegativeButton(owner.t("إلغاء","Cancel"),null)
+             .setNeutralButton(owner.t("إعدادات Home في أندرويد","Android Home settings"),(d,w)->systemSettings(owner))
+             .setPositiveButton(isSystemHome(a)?owner.t("حفظ","Save"):owner.t("حفظ واختيار تطبيق Home","Save & choose Home app"),(d,w)->{
+                 if(!owner.canEdit())return;
+-                choose(a,values[draft[0]]);
++                if(draft[0]<values.length)choose(a,values[draft[0]]);
++                else if(!SmartLauncherRegistry.choose(a,usable.get(draft[0]-values.length).id)){
++                    Toast.makeText(a,owner.t("اللانشر غير متاح","Launcher unavailable"),Toast.LENGTH_LONG).show();return;
++                }
+                 if(isSystemHome(a))Toast.makeText(a,owner.t("تم حفظ الشاشة الرئيسية","Default dashboard saved"),Toast.LENGTH_SHORT).show();
+                 else systemSettings(owner);
+             }),true);
+diff --git a/tests/component-pilot.test.cjs b/tests/component-pilot.test.cjs
+index c491e85..771b3e2 100644
+--- a/tests/component-pilot.test.cjs
++++ b/tests/component-pilot.test.cjs
+@@ -28,7 +28,7 @@ test('component status retains a safe diagnostic instead of collapsing native re
+  delete context.Capacitor.Plugins.TablohComponents;
+  assert.equal((await context.TablohComponentUI.status()).code,'component-bridge-missing');
+ });
+-function fixture(bridge,confirm=()=>true){
++function fixture(bridge,confirm=()=>true,actions={}){
+  class Element{
+   constructor(tag){this.tag=tag;this.children=[];this.style={};this.dataset={};this.isConnected=true;this.textContent='';}
+   append(...nodes){this.children.push(...nodes)}
+@@ -39,7 +39,7 @@ function fixture(bridge,confirm=()=>true){
+  const doc={createElement:t=>new Element(t),addEventListener(){},removeEventListener(){}};
+  const host=new Element('div');host.ownerDocument=doc;
+  const ctx={URL,confirm,Capacitor:{Plugins:{TablohComponents:bridge}}};
+- vm.createContext(ctx);vm.runInContext(fs.readFileSync(p+'/assets/component-pilot-ui.js','utf8'),ctx);ctx.TablohComponentUI.mount(host,'ar');
++ vm.createContext(ctx);vm.runInContext(fs.readFileSync(p+'/assets/component-pilot-ui.js','utf8'),ctx);ctx.TablohComponentUI.mount(host,'ar',actions);
+  const btn=(module,action)=>host.querySelectorAll().find(b=>b.dataset.dcModule===module&&b.dataset.dcAction===action);
+  const flush=()=>new Promise(r=>setImmediate(r));
+  return {host,ctx,btn,flush};
+@@ -70,7 +70,7 @@ test('queued download can be paused and resumed through the same module',async()
+ });
+ test('download checks signed catalog before APK transfer and surfaces only safe stage codes',async()=>{
+  const native=fs.readFileSync('android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java','utf8');const method=fs.readFileSync('android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java','utf8');
+- assert.match(native,/ComponentPackage.verifyCatalog\(catalog,sig,currentSigner\(c\),s\)/);
++ assert.match(native,/ComponentPackage.verifyCatalog\(catalog,sig,currentSigner\(c\),s,build\)/);
+  assert.ok(method.includes('TablohComponentsPlugin.offer')&&method.indexOf('TablohComponentsPlugin.offer')<method.indexOf('requireNewRevision')&&method.indexOf('requireNewRevision')<method.indexOf('ComponentTransfer.fetch'));assert.match(method,/verifyPayload/);assert.match(native,/SocketTimeoutException/);assert.match(native,/component-session-failed/);
+  let code='component-apk-http-503';const context={URL,Capacitor:{Plugins:{TablohComponents:{status:async()=>{throw {code}}}}}};vm.createContext(context);vm.runInContext(fs.readFileSync(p+'/assets/component-pilot-ui.js','utf8'),context);
+  assert.equal((await context.TablohComponentUI.status()).code,code);code='component-catalog-timeout';assert.equal((await context.TablohComponentUI.status()).code,code);code='component-apk-redirect';assert.equal((await context.TablohComponentUI.status()).code,code);code='component-catalog-source';assert.equal((await context.TablohComponentUI.status()).code,code);code='https://private.example/path';assert.equal((await context.TablohComponentUI.status()).code,'component-bridge-error');
+@@ -128,3 +128,16 @@ test('catalog refresh includes installed components',async()=>{
+  const requests=[];const f=fixture({status:async()=>({status:'installed',installed:true,listedBytes:0}),catalogInfo:async a=>{requests.push(a.module);return {bytes:100,availableRevision:1}}});
+  await f.flush();await f.flush();assert.deepEqual(requests.sort(),['navigation','receipt_ocr','tabloh_smart']);
+ });
++
++test('new signed launcher appears in Smart details, blocked launcher cannot be opened',async()=>{
++ const opened=[];const f=fixture({status:async({module})=>({status:'installed',installed:true,installedRevision:1})},()=>true,{
++ listLaunchers:async()=>({launchers:[{id:'lab-test',label:'Lab launcher',blocked:false},{id:'broken-test',label:'Broken launcher',blocked:true}]}),openLauncher:id=>opened.push(id)});
++ await f.flush();await f.flush();f.btn('tabloh_smart','manage').onclick();await f.flush();
++ assert.ok(f.btn('tabloh_smart','launcher-lab-test'));assert.equal(f.btn('tabloh_smart','launcher-broken-test'),undefined);
++ f.btn('tabloh_smart','launcher-lab-test').onclick();assert.deepEqual(opened,['lab-test']);
++});
++
++test('damaged installed component can stage repair or remove only the split',async()=>{
++ const f=fixture({status:async({module})=>module==='navigation'?{status:'recovery',installed:false,splitPresent:true,updateAvailable:true}:{status:'missing'}});
++ await f.flush();assert.ok(f.btn('navigation','update'));assert.ok(f.btn('navigation','import'));assert.ok(f.btn('navigation','remove'));
++});
+diff --git a/tests/java/CoreUpgradeAndLauncherCheck.java b/tests/java/CoreUpgradeAndLauncherCheck.java
+new file mode 100644
+index 0000000..7252b37
+--- /dev/null
++++ b/tests/java/CoreUpgradeAndLauncherCheck.java
+@@ -0,0 +1,31 @@
++package com.altabloh.app;
++import java.util.Map;
++import java.util.TreeMap;
++
++public final class CoreUpgradeAndLauncherCheck {
++ static int count;
++ static void check(boolean v){if(!v)throw new AssertionError();}
++ static void pass(String label,Runnable f){f.run();count++;System.out.println("PASS "+label);}
++ static void rejects(Runnable r){try{r.run();throw new AssertionError("accepted invalid plan");}catch(IllegalArgumentException expected){}}
++ public static void main(String[] args){
++  Map<String,Integer> old=CoreUpgradePolicy.snapshot(new String[]{"tabloh_smart","receipt_ocr"},new int[]{4,2});
++  Map<String,Integer> next=Map.of("tabloh_smart",0,"receipt_ocr",1);
++  String oldS=CoreUpgradePolicy.encode(old),newS=CoreUpgradePolicy.encode(next);
++  pass("snapshot is canonical",()->check(oldS.equals("receipt_ocr=2;tabloh_smart=4;")));
++  pass("only installed modules are included",()->CoreUpgradePolicy.validate(1020900,1030000,old,next));
++  pass("no split is valid for base-only",()->CoreUpgradePolicy.validate(1020900,1030000,Map.of(),Map.of()));
++  pass("missing or extra split rejects whole plan",()->{rejects(()->CoreUpgradePolicy.validate(1020900,1030000,old,Map.of("receipt_ocr",1)));rejects(()->CoreUpgradePolicy.validate(1020900,1030000,old,Map.of("receipt_ocr",1,"tabloh_smart",1,"navigation",0)));});
++  pass("unknown split and malformed revision fail closed",()->{rejects(()->CoreUpgradePolicy.snapshot(new String[]{"arbitrary"},new int[]{0}));rejects(()->CoreUpgradePolicy.snapshot(new String[]{"receipt_ocr"},null));rejects(()->CoreUpgradePolicy.snapshot(new String[]{"receipt_ocr","receipt_ocr"},new int[]{0,0}));});
++  pass("reject downgrade and same Core",()->{rejects(()->CoreUpgradePolicy.validate(1030000,1020900,old,next));rejects(()->CoreUpgradePolicy.validate(1030000,1030000,old,next));});
++  pass("success requires actual complete new set",()->check("installed".equals(CoreUpgradePolicy.result(1030000,newS,1020900,1030000,oldS,newS))));
++  pass("failed install preserves old set",()->check("unchanged".equals(CoreUpgradePolicy.result(1020900,oldS,1020900,1030000,oldS,newS))));
++  pass("new Core without previously installed split is unconfirmed",()->check("unconfirmed".equals(CoreUpgradePolicy.result(1030000,"receipt_ocr=1;",1020900,1030000,oldS,newS))));
++  String cls=SmartLauncherPolicy.PREFIX+"LabLauncher";
++  pass("new launcher recognized without hardcoded ID",()->check(SmartLauncherPolicy.valid("lab-launcher",cls,1,true,false,true)));
++  pass("reject builtin shadowing and arbitrary class",()->{check(!SmartLauncherPolicy.valid("smart-home",cls,1,true,false,true));check(!SmartLauncherPolicy.valid("lab-launcher","other.App",1,true,false,true));});
++  pass("reject exported, wrong split, disabled and unknown contract",()->{check(!SmartLauncherPolicy.valid("lab-launcher",cls,1,true,true,true));check(!SmartLauncherPolicy.valid("lab-launcher",cls,1,true,false,false));check(!SmartLauncherPolicy.valid("lab-launcher",cls,1,false,false,true));check(!SmartLauncherPolicy.valid("lab-launcher",cls,2,true,false,true));});
++  pass("startup interrupted only across process recreation",()->{String stamp=SmartLauncherPolicy.stamp(1030000,1,"lab-launcher");check(SmartLauncherPolicy.interrupted(stamp,stamp,"old","new"));check(!SmartLauncherPolicy.interrupted(stamp,stamp,"same","same"));});
++  pass("fixed higher revision is not blocked by old startup failure",()->{String oldStamp=SmartLauncherPolicy.stamp(1030000,1,"lab-launcher"),newStamp=SmartLauncherPolicy.stamp(1030000,2,"lab-launcher");check(!oldStamp.equals(newStamp));check(!SmartLauncherPolicy.interrupted(oldStamp,newStamp,"old","new"));});
++  System.out.println(count+" checks passed");
++ }
++}
