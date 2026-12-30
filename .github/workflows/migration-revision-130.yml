@@ -1,0 +1,189 @@
+name: Android 1.3.0 migration and independent signed revision only
+on:
+  push:
+    branches: [feat/component-revisions-130]
+    paths: ['.github/workflows/migration-revision-130.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  revision-build:
+    if: github.repository == 'drkarimelshenawy/3al-Tabloh' && github.ref == 'refs/heads/feat/component-revisions-130'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a82df89f17c7ed599b3003b41e0b0374ccfb633b
+          path: official-config
+          sparse-checkout: config/appcore-google-services.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Restore exact approved checkpoint and apply official identity
+        run: |
+          set -euo pipefail
+          python3 restore.py
+          test "$(sha256sum 3al-Tabloh-next-approved-public-source.zip | cut -d' ' -f1)" = f19753fdc93d96e308b23eec0c8aa07cdb1832b08d0f8d1d280c4969750aaef0
+          mkdir -p "$RUNNER_TEMP/restored"
+          unzip -q 3al-Tabloh-next-approved-public-source.zip -d "$RUNNER_TEMP/restored"
+          buildfile="$(find "$RUNNER_TEMP/restored" -path '*/android/app/build.gradle' -print -quit)"
+          test -n "$buildfile"
+          SRC="$(dirname "$(dirname "$(dirname "$buildfile")")")"
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          python3 .github/official-modular/prepare-launch-candidate.py "$SRC" "$GITHUB_WORKSPACE/official-config/config/appcore-google-services.json"
+          python3 .github/official-modular/prepare-component-atomic-130.py "$SRC" --module tabloh_smart --revision 1 --lab-launcher
+          cd "$SRC"
+          node --check android/app/src/main/assets/public/assets/app.js
+          node --test tests/report-calendar-days.test.cjs tests/receipt-ocr-runtime-fix.test.cjs tests/webview-compat.test.cjs
+          node "$GITHUB_WORKSPACE/.github/official-modular/test-appcore-release-plan.mjs" "$SRC"
+          mkdir -p "$RUNNER_TEMP/component-host-check"
+          javac -d "$RUNNER_TEMP/component-host-check" android/app/src/main/java/com/altabloh/app/ComponentSpec.java android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java android/app/src/main/java/com/altabloh/app/ComponentRevisionPolicy.java android/app/src/main/java/com/altabloh/app/CoreUpgradePolicy.java android/app/src/main/java/com/altabloh/app/SmartLauncherPolicy.java tests/java/ComponentReleaseHostCheck.java tests/java/CoreUpgradeAndLauncherCheck.java
+          java -cp "$RUNNER_TEMP/component-host-check" com.altabloh.app.ComponentReleaseHostCheck
+          java -cp "$RUNNER_TEMP/component-host-check" com.altabloh.app.CoreUpgradeAndLauncherCheck
+          node --test tests/component-modular-boundary.test.cjs tests/component-pilot.test.cjs tests/smart-main-recovery.test.cjs tests/smart-task-isolation.test.cjs tests/smart-brand-unification.test.cjs
+          npm ci --ignore-scripts
+      - name: Build released dynamic-feature bundle (no signing secret in build steps)
+        run: |
+          set -euo pipefail
+          cd "$SRC/android"
+          test -x "$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:bundleRelease
+          test -f app/build/outputs/bundle/release/app-release.aab
+      - name: Get official bundletool and validate bundle
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --max-time 120 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump config --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab"
+      - name: Sign using only the existing permanent certificate and verify every module
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Missing original key}" "${KS_PASS:?Missing keystore password}" "${KEY_PASS:?Missing key password}" "${KEY_ALIAS:?Missing alias}"
+          umask 077
+          KS="$RUNNER_TEMP/original-signing.jks"
+          trap 'rm -f "$KS" "$RUNNER_TEMP/kspass" "$RUNNER_TEMP/keypass" "$RUNNER_TEMP/official.apks"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          printf '%s' "$KS_PASS" > "$RUNNER_TEMP/kspass"
+          printf '%s' "$KEY_PASS" > "$RUNNER_TEMP/keypass"
+          java .github/official-modular/OfficialCatalogSigner.java "$KS"
+          printf '%s\n' '{"supportedAbis":["arm64-v8a","armeabi-v7a","x86_64","x86"],"supportedLocales":["ar","en"],"screenDensity":320,"sdkVersion":24}' > "$RUNNER_TEMP/oldest-supported-device.json"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$SRC/android/app/build/outputs/bundle/release/app-release.aab" --output="$RUNNER_TEMP/official.apks" --mode=default --device-spec="$RUNNER_TEMP/oldest-supported-device.json" --ks="$KS" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/kspass" --key-pass="file:$RUNNER_TEMP/keypass" --overwrite
+          unzip -Z1 "$RUNNER_TEMP/official.apks"
+          mkdir -p "$RUNNER_TEMP/baseline"
+          curl -fsSL --retry 3 https://github.com/drkarimelshenawy/3al-Tabloh/releases/download/v1.3.0-candidate/3al-Tabloh-1.3.0.apk -o "$RUNNER_TEMP/baseline/base.apk"
+          python3 .github/official-modular/package-official.py "$RUNNER_TEMP/official.apks" "$KS" "$GITHUB_WORKSPACE/.github/official-modular" "$GITHUB_WORKSPACE/revision-only" --candidate-130 --module tabloh_smart --revision 1 --base "$RUNNER_TEMP/baseline/base.apk" --base-sha256 a069b0323953372ed65702a7677300df76184350fc380083bfb28e8157f6d990
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tabloh-smart-r1-QA-ONLY
+          path: revision-only/
+          retention-days: 7
+          if-no-files-found: error
+
+  migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52804286834
+          artifact-ids: 18262263619
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Check exact original files and obtain installed 1.2.9
+        run: |
+          set -euo pipefail
+          (cd baseline && sha256sum -c CANDIDATE-SHA256SUMS.txt)
+          mkdir old
+          curl -fsSL --retry 3 https://github.com/drkarimelshenawy/AppCore/releases/download/appcore-altabloh-904cc06b4a00470893fa8ceeafca1f6762d349bd60d46bf7367572c6782fdb8d/signed.apk -o old/base.apk
+          echo '904cc06b4a00470893fa8ceeafca1f6762d349bd60d46bf7367572c6782fdb8d  old/base.apk' | sha256sum -c
+          for m in tabloh_smart receipt_ocr navigation-x86_64; do
+            curl -fsSL --retry 3 "https://github.com/drkarimelshenawy/Tabloh-Components/releases/download/v1020900/$m.apk" -o "old/$m.apk"
+          done
+          echo 'f074eb59e35ba937697ac7b68b12091f6b0e6434e75f465dfb624b65d156c4b5  old/tabloh_smart.apk
+          b35164c8833c00ee77f03f19da67adcea64e6c91c526e88ebdb61fae30a9ca43  old/receipt_ocr.apk
+          e730d389b84f197a7635af775227d11156a800dbc5514a83c83b1dd515cad1a5  old/navigation-x86_64.apk' | sha256sum -c
+      - name: Enable disposable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/official-modular/migration-130.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tabloh-130-migration-evidence
+          path: evidence/
+          if-no-files-found: ignore
+  revision-device:
+    needs: revision-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52804286834
+          artifact-ids: 18262263619
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: tabloh-smart-r1-QA-ONLY
+          path: revision
+      - name: Enable disposable emulator KVM
+        run: |
+          (cd baseline && sha256sum -c CANDIDATE-SHA256SUMS.txt)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/official-modular/revision-device-130.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tabloh-130-revision-evidence
+          path: evidence/
+          if-no-files-found: ignore
