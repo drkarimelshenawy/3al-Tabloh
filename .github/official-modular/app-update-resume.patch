@@ -1,0 +1,605 @@
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 3367c68..9391b71 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -92,7 +92,7 @@
+         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+         <meta-data android:name="firebase_performance_collection_enabled" android:value="false" />
+         <provider android:name="com.altabloh.app.TablohAppCorePlugin$UpdateFileProvider" android:authorities="com.altabloh.app.appcore.update" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/tabloh_update_paths" /></provider>
+-        <service android:name="com.altabloh.app.AppCoreUpdateDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
++        <service android:name="com.altabloh.app.AppCoreUpdateDownloadService" android:exported="false" android:foregroundServiceType="dataSync" android:stopWithTask="false" />
+         <service android:name="com.altabloh.app.AppCoreUpdateNotice" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>
+         <activity android:name="com.altabloh.app.TablohGoogleAuthorizationActivity" android:exported="false" />
+         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/tabloh_notification_small" />
+diff --git a/android/app/src/main/assets/public/assets/app.js b/android/app/src/main/assets/public/assets/app.js
+index 924b863..5629e1c 100644
+--- a/android/app/src/main/assets/public/assets/app.js
++++ b/android/app/src/main/assets/public/assets/app.js
+@@ -1635,14 +1635,14 @@ function openAppCoreUpdate(approved=null){
+   const tick=++tracking,selected=release;
+   const poll=async()=>{
+    if(!view.isConnected||tick!==tracking||release!==selected)return;
+-   const local=sameTask();
+    let native=null;
+-   if(!local||ongoing(local.status)){try{native=await update.downloadStatus?.(selected)}catch{}}
++   try{native=await update.downloadStatus?.(selected)}catch{}
+    if(!view.isConnected||tick!==tracking||release!==selected)return;
+    const current=sameTask();
+-   // The active JS job waits for its second release-policy check before showing Install.
+-   const info=current&&ongoing(current.status)
+-    ?(native&&ongoing(native.status)?native:current):current||native;
++   // Native storage and its final policy verification are authoritative. Only bridge startup can
++   // briefly precede the native worker's first snapshot.
++   const awaitingNative=current&&ongoing(current.status)&&!current.nativeStarted&&['idle','failed','partial'].includes(native?.status);
++   const info=native&&!awaitingNative?native:current||native;
+    drawTransfer(info);
+    if(ongoing(info?.status))setTimeout(poll,400);
+   };
+@@ -1674,21 +1674,26 @@ function openAppCoreUpdate(approved=null){
+   }catch{stage('error',T('حاول مرة أخرى','Try again'),check,T('تعذر التحقق من التحديث. راجع اتصال الإنترنت وحاول تاني.','Could not check for updates. Check your connection and try again.'))}
+   finally{setTimeout(()=>{if(view.isConnected&&release?.sha256&&!busy)track()},0)}
+  })}
+- function download(){
++ async function download(){
+   if(busy||!view.isConnected||!release?.sha256)return;
+   if(ongoing(appCoreUpdateTask?.status)){if(sameTask())track();return}
+-  const selected=release,task={release:selected,status:'downloading',downloaded:0,total:selected.size};
++  const selected=release;
++  let saved=null;try{saved=await update.downloadStatus?.(selected)}catch{}
++  if(!view.isConnected||release!==selected)return;
++  if(ongoing(saved?.status)||saved?.status==='ready'){drawTransfer(saved);track();return}
++  if(ongoing(appCoreUpdateTask?.status)){track();return}
++  const task={release:selected,status:'downloading',downloaded:saved?.downloaded??sameTask()?.downloaded??0,total:selected.size,nativeStarted:false};
+   appCoreUpdateTask=task;drawTransfer(task);track();
+   void (async()=>{
+    try{
+     await update.download(release,(bytes,total)=>{
+      if(!Number.isSafeInteger(bytes)||!Number.isSafeInteger(total)||total<=0||bytes<0||bytes>total)return;
+-     task.downloaded=bytes;task.total=total;task.status=bytes===total?'verifying':'downloading';
++     task.nativeStarted=true;task.downloaded=bytes;task.total=total;task.status=bytes===total?'verifying':'downloading';
+      if(sameTask()===task)drawTransfer(task);
+     });
+     task.status='ready';
+    }catch{task.status='failed'}
+-   if(sameTask()===task)drawTransfer(task);
++   if(sameTask()===task)track();
+   })();
+  }
+  function install(){return run(async()=>{
+diff --git a/android/app/src/main/java/com/altabloh/app/AppCoreApkTransfer.java b/android/app/src/main/java/com/altabloh/app/AppCoreApkTransfer.java
+index b9a03db..b400f8c 100644
+--- a/android/app/src/main/java/com/altabloh/app/AppCoreApkTransfer.java
++++ b/android/app/src/main/java/com/altabloh/app/AppCoreApkTransfer.java
+@@ -6,7 +6,7 @@ import java.security.MessageDigest;
+ import java.util.Locale;
+ import javax.net.ssl.HttpsURLConnection;
+ 
+-/** Private-cache transfer. Never installs or exposes an APK. */
++/** Private-file transfer. Never installs or exposes an APK. */
+ final class AppCoreApkTransfer {
+     static final long MAX_BYTES = 512L * 1024 * 1024;
+     interface Progress { void bytes(long downloaded, long total); }
+@@ -33,7 +33,7 @@ final class AppCoreApkTransfer {
+         if(error instanceof EOFException||error instanceof SocketException||error instanceof SocketTimeoutException
+             ||error instanceof UnknownHostException)return true;
+         String text=error.getMessage();
+-        return text!=null&&(text.equals("Download HTTP 408")||text.equals("Download HTTP 429")||text.matches("Download HTTP 5[0-9]{2}"));
++        return text!=null&&(text.equals("Range ignored")||text.equals("Download HTTP 408")||text.equals("Download HTTP 429")||text.matches("Download HTTP 5[0-9]{2}"));
+     }
+     static boolean rangeMatches(String value,long offset,long total) {
+         return ("bytes "+offset+"-"+(total-1)+"/"+total).equals(value);
+@@ -42,10 +42,35 @@ final class AppCoreApkTransfer {
+         if(offset<0||offset>=size||part.length()!=offset)throw new IOException("Invalid partial file");
+         try(FileOutputStream out=new FileOutputStream(part,offset>0)){
+             byte[] buf=new byte[65536];long count=offset;int n;progress.bytes(count,size);
+-            while((n=in.read(buf))!=-1){if(n>size-count)throw new IOException("Unexpected extra bytes");out.write(buf,0,n);count+=n;progress.bytes(count,size);}
+-            out.getFD().sync();if(count!=size)throw new EOFException("Incomplete download");
++            try{while((n=in.read(buf))!=-1){if(n>size-count)throw new IOException("Unexpected extra bytes");out.write(buf,0,n);count+=n;progress.bytes(count,size);}}
++            finally{out.getFD().sync();}
++            if(count!=size)throw new EOFException("Incomplete download");
+         }
+     }
++    static long savedLength(File durable,File cache,long size) {
++        long a=durable.isFile()&&durable.length()<=size?durable.length():0;
++        long b=cache.isFile()&&cache.length()<=size?cache.length():0;
++        return Math.max(a,b);
++    }
++    static File adoptPartial(File durable,File cache,long size) throws IOException {
++        if(!durable.getParentFile().isDirectory()&&!durable.getParentFile().mkdirs())throw new IOException("Update storage unavailable");
++        if(durable.isFile()&&durable.length()>size&&!durable.delete())throw new IOException("Cannot clear invalid partial");
++        if(cache.isFile()&&cache.length()<=size&&cache.length()>durable.length()){
++            if(!cache.renameTo(durable)){
++                File staging=new File(durable.getPath()+".migrating");
++                try{
++                    try(InputStream in=new FileInputStream(cache);FileOutputStream out=new FileOutputStream(staging)){
++                        byte[] buffer=new byte[65536];int n;
++                        while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
++                        out.getFD().sync();
++                    }
++                    if(staging.length()!=cache.length()||!staging.renameTo(durable))throw new IOException("Cannot migrate saved partial");
++                    cache.delete();
++                }finally{if(staging.isFile())staging.delete();}
++            }
++        }
++        return durable;
++    }
+     static File download(URI url,File part,long size,String sha,Progress progress) throws Exception {
+         if(!initialUrl(url)||!digest(sha)||size<1||size>MAX_BYTES)throw new IOException("Invalid release");
+         if(part.length()>size || (part.length()==size&&!sha.equals(sha256(part)))){if(!part.delete())throw new IOException("Cannot clear invalid partial");}
+@@ -54,12 +79,13 @@ final class AppCoreApkTransfer {
+         for(int hops=0;hops<=5;hops++){
+             if(!redirectUrl(next))throw new IOException("Unsafe redirect");
+             HttpsURLConnection c=(HttpsURLConnection)next.toURL().openConnection();
+-            c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept-Encoding","identity");
++            c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept-Encoding","identity");
+             if(offset>0)c.setRequestProperty("Range","bytes="+offset+"-");
+             try{
+                 int status=c.getResponseCode();
+                 if(status==301||status==302||status==303||status==307||status==308){String location=c.getHeaderField("Location");if(location==null)throw new IOException("Missing redirect");next=next.resolve(location);continue;}
+-                if(status==200&&offset>0){if(!part.delete())throw new IOException("Cannot restart download");offset=0;}
++                // An ignored Range never destroys previously downloaded bytes. Retry the canonical URL.
++                if(status==200&&offset>0)throw new IOException("Range ignored");
+                 if(status!=200&&status!=206)throw new IOException("Download HTTP "+status);
+                 if(status==206&&!rangeMatches(c.getHeaderField("Content-Range"),offset,size))throw new IOException("Invalid content range");
+                 String encoding=c.getHeaderField("Content-Encoding");if(encoding!=null&&!encoding.equalsIgnoreCase("identity"))throw new IOException("Unexpected encoding");
+diff --git a/android/app/src/main/java/com/altabloh/app/AppCoreUpdateDownloadService.java b/android/app/src/main/java/com/altabloh/app/AppCoreUpdateDownloadService.java
+index 3c8706e..b7510ce 100644
+--- a/android/app/src/main/java/com/altabloh/app/AppCoreUpdateDownloadService.java
++++ b/android/app/src/main/java/com/altabloh/app/AppCoreUpdateDownloadService.java
+@@ -10,77 +10,114 @@ import java.util.concurrent.CountDownLatch;
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicLong;
+ 
+-/** Keeps a single, explicitly requested APK download active when the UI is backgrounded. */
++/** Foreground service for one explicitly requested, resumable APK transfer. */
+ public final class AppCoreUpdateDownloadService extends Service {
+     private static final String CHANNEL="tabloh-apk-transfer-v1";
+     private static final int NOTIFICATION=21406;
+-    private static final AtomicLong IDS=new AtomicLong();
++    private static final AtomicLong IDS=new AtomicLong(System.currentTimeMillis());
+     private static volatile Lease pending;
+     private Lease attached;
+ 
++    static final class Request {
++        final String url,sha,signer,version;
++        final int code,size,revision;
++        Request(String url,String sha,String signer,String version,int code,int size,int revision){
++            this.url=url;this.sha=sha;this.signer=signer;this.version=version;
++            this.code=code;this.size=size;this.revision=revision;
++        }
++        boolean valid(){
++            return url!=null&&AppCoreApkTransfer.digest(sha)&&AppCoreApkTransfer.digest(signer)&&
++                version!=null&&!version.isEmpty()&&version.length()<=50&&code>0&&size>0&&size<=AppCoreApkTransfer.MAX_BYTES&&revision>0;
++        }
++        void put(Intent i){i.putExtra("url",url).putExtra("sha",sha).putExtra("signer",signer).putExtra("version",version)
++            .putExtra("code",code).putExtra("size",size).putExtra("revision",revision);}
++        static Request read(Intent i){return new Request(i.getStringExtra("url"),i.getStringExtra("sha"),
++            i.getStringExtra("signer"),i.getStringExtra("version"),i.getIntExtra("code",0),i.getIntExtra("size",0),i.getIntExtra("revision",0));}
++        boolean matches(Request other){return other!=null&&url.equals(other.url)&&sha.equals(other.sha)&&signer.equals(other.signer)
++            &&version.equals(other.version)&&code==other.code&&size==other.size&&revision==other.revision;}
++    }
+     static final class Lease {
+-        final long id=IDS.incrementAndGet();
++        final long id;
++        final Request request;
+         final CountDownLatch started=new CountDownLatch(1);
+-        volatile boolean active;
+-        volatile boolean closed;
++        volatile boolean active,closed;
++        volatile long lastNotice;
++        Lease(long id,Request request){this.id=id;this.request=request;}
+         boolean await() throws InterruptedException {
+-            return started.await(5,TimeUnit.SECONDS)&&active&&!closed;
++            return started.await(10,TimeUnit.SECONDS)&&active&&!closed;
+         }
+     }
+-
+-    static Lease request(Context context) {
+-        Lease lease=new Lease();
++    static synchronized Lease request(Context context,Request request) {
++        Lease lease=new Lease(IDS.incrementAndGet(),request);
+         pending=lease;
+-        try{
+-            ContextCompat.startForegroundService(context,new Intent(context,AppCoreUpdateDownloadService.class).putExtra("lease",lease.id));
+-        }catch(RuntimeException unavailable){
+-            lease.started.countDown();
+-            if(pending==lease)pending=null;
+-        }
++        Intent intent=new Intent(context,AppCoreUpdateDownloadService.class).putExtra("lease",lease.id);
++        request.put(intent);
++        try{ContextCompat.startForegroundService(context,intent);}
++        catch(RuntimeException unavailable){lease.closed=true;lease.started.countDown();if(pending==lease)pending=null;}
+         return lease;
+     }
+-
+-    static void finish(Context context,Lease lease){
++    static synchronized void finish(Context context,Lease lease){
+         if(lease==null)return;
+-        lease.closed=true;
+-        lease.started.countDown();
+-        if(pending==lease){
+-            pending=null;
+-            context.stopService(new Intent(context,AppCoreUpdateDownloadService.class));
+-        }
++        lease.closed=true;lease.started.countDown();
++        if(pending==lease){pending=null;context.stopService(new Intent(context,AppCoreUpdateDownloadService.class));}
++    }
++    private static Notification notification(Context context,long count,long total) {
++        boolean ar="ar".equals(java.util.Locale.getDefault().getLanguage());
++        String title=ar?"تنزيل تحديث عَ التابلوه":"Downloading 3al-Tabloh update";
++        Notification.Builder builder;
++        if(Build.VERSION.SDK_INT>=26){
++            NotificationManager nm=context.getSystemService(NotificationManager.class);
++            if(nm!=null)nm.createNotificationChannel(new NotificationChannel(CHANNEL,ar?"تنزيل تحديث التطبيق":"App update download",NotificationManager.IMPORTANCE_LOW));
++            builder=new Notification.Builder(context,CHANNEL);
++        }else builder=new Notification.Builder(context);
++        Intent open=context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
++        if(open!=null)builder.setContentIntent(PendingIntent.getActivity(context,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
++        int percent=total>0?(int)Math.min(100,100L*count/total):0;
++        return builder.setSmallIcon(R.drawable.tabloh_notification_small).setContentTitle(title)
++            .setOngoing(true).setOnlyAlertOnce(true).setProgress(100,percent,total<=0).build();
++    }
++    static void progress(Context context,Lease lease,long count,long total){
++        long now=android.os.SystemClock.elapsedRealtime();
++        if(!lease.active||lease.closed||pending!=lease||count<total&&now-lease.lastNotice<1000)return;
++        lease.lastNotice=now;
++        try{NotificationManager nm=context.getSystemService(NotificationManager.class);
++            if(nm!=null)nm.notify(NOTIFICATION,notification(context,count,total));}catch(RuntimeException ignored){}
+     }
+-
+     @Override public IBinder onBind(Intent intent){return null;}
+ 
+     @Override public int onStartCommand(Intent intent,int flags,int startId){
++        long id=intent==null?-1:intent.getLongExtra("lease",-1);
++        Request request=intent==null?null:Request.read(intent);
+         Lease lease=pending;
+-        if(lease==null||lease.closed||intent==null||lease.id!=intent.getLongExtra("lease",-1)){
++        boolean recreated=false;
++        if(id<0||request==null||!request.valid()){
+             stopSelfResult(startId);return START_NOT_STICKY;
+         }
++        if(lease==null){
++            // A previously consented, non-exported service intent is redelivered after process death.
++            // The native worker still checks installed signer and the live release policy before using it.
++            if(!TablohAppCorePlugin.claimDownload()){stopSelfResult(startId);return START_NOT_STICKY;}
++            lease=new Lease(id,request);pending=lease;recreated=true;
++        }
++        if(lease.closed||lease.id!=id||!lease.request.matches(request)){
++            if(recreated){TablohAppCorePlugin.releaseDownloadClaim();stopSelfResult(startId);}
++            return START_NOT_STICKY;
++        }
++        if(attached==lease&&lease.active)return START_REDELIVER_INTENT;
+         attached=lease;
+-        try{
+-            boolean ar="ar".equals(java.util.Locale.getDefault().getLanguage());
+-            String title=ar?"تنزيل تحديث عَ التابلوه":"Downloading 3al-Tabloh update";
+-            Notification.Builder builder;
+-            if(Build.VERSION.SDK_INT>=26){
+-                NotificationManager nm=getSystemService(NotificationManager.class);
+-                if(nm!=null)nm.createNotificationChannel(new NotificationChannel(CHANNEL,ar?"تنزيل تحديث التطبيق":"App update download",NotificationManager.IMPORTANCE_LOW));
+-                builder=new Notification.Builder(this,CHANNEL);
+-            }else builder=new Notification.Builder(this);
+-            Notification notification=builder.setSmallIcon(R.drawable.tabloh_notification_small)
+-                .setContentTitle(title).setOngoing(true).setOnlyAlertOnce(true).setProgress(0,0,true).build();
+-            startForeground(NOTIFICATION,notification);
+-            lease.active=true;
+-        }catch(RuntimeException unavailable){stopSelfResult(startId);}
++        try{startForeground(NOTIFICATION,notification(this,TablohAppCorePlugin.savedBytes(this,request.sha,request.size),request.size));lease.active=true;}
++        catch(RuntimeException unavailable){lease.closed=true;stopSelfResult(startId);}
+         finally{lease.started.countDown();}
+-        return START_NOT_STICKY;
++        if(recreated){
++            if(lease.active)TablohAppCorePlugin.restartDownload(getApplicationContext(),lease);
++            else{finish(this,lease);TablohAppCorePlugin.releaseDownloadClaim();}
++        }
++        return lease.active?START_REDELIVER_INTENT:START_NOT_STICKY;
+     }
+-
+     @Override public void onTimeout(int startId,int fgsType){
+         if(attached!=null)attached.closed=true;
+         stopSelfResult(startId);
+     }
+-
+     @Override public void onDestroy(){
+         if(attached!=null){attached.closed=true;attached.started.countDown();}
+         super.onDestroy();
+diff --git a/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java b/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
+index eb8d707..76f9615 100644
+--- a/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
++++ b/android/app/src/main/java/com/altabloh/app/TablohAppCorePlugin.java
+@@ -62,7 +62,7 @@ public class TablohAppCorePlugin extends Plugin {
+     private static final java.util.concurrent.ExecutorService UPDATE_EXEC = java.util.concurrent.Executors.newSingleThreadExecutor();
+     private static final String UPDATE_PACKAGE = "com.altabloh.app";
+ 
+-    private String singleSigner(android.content.pm.PackageInfo info) throws Exception {
++    private static String singleSigner(android.content.pm.PackageInfo info) throws Exception {
+         if(info==null)throw new IllegalStateException("Package unavailable");
+         android.content.pm.Signature[] signatures;
+         if(Build.VERSION.SDK_INT>=28){
+@@ -75,7 +75,7 @@ public class TablohAppCorePlugin extends Plugin {
+         for(byte b:digest)hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+         return hex.toString();
+     }
+-    private long packageVersion(android.content.pm.PackageInfo info){
++    private static long packageVersion(android.content.pm.PackageInfo info){
+         return Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
+     }
+     private static final String UPDATE_CACHE = "appcore-update-private";
+@@ -99,6 +99,18 @@ public class TablohAppCorePlugin extends Plugin {
+         return sha+":"+code+":"+revision+":"+size;
+     }
+ 
++    private static java.io.File durableFile(Context c,String sha){
++        return new java.io.File(new java.io.File(c.getFilesDir(),UPDATE_CACHE),sha+".apk");
++    }
++    private static java.io.File legacyFile(Context c,String sha){
++        return new java.io.File(new java.io.File(c.getCacheDir(),UPDATE_CACHE),sha+".apk");
++    }
++    static long savedBytes(Context c,String sha,int size){
++        return AppCoreApkTransfer.savedLength(durableFile(c,sha),legacyFile(c,sha),size);
++    }
++    static boolean claimDownload(){return UPDATE_BUSY.compareAndSet(false,true);}
++    static void releaseDownloadClaim(){UPDATE_BUSY.set(false);}
++
+     @PluginMethod public void verifiedUpdateDownloadStatus(PluginCall call){
+         String sha=call.getString("sha256");
+         Integer code=call.getInt("code"),revision=call.getInt("revision"),size=call.getInt("size");
+@@ -107,11 +119,10 @@ public class TablohAppCorePlugin extends Plugin {
+         Context context=getContext().getApplicationContext();
+         JSObject out=new JSObject();out.put("total",size);out.put("sha256",sha);
+         DownloadSnapshot active=activeDownload;
+-        if(active!=null&&active.matches(sha,code,revision,size)&&(!"ready".equals(active.status)||new java.io.File(new java.io.File(context.getCacheDir(),UPDATE_CACHE),sha+".apk").length()==size)){
++        if(active!=null&&active.matches(sha,code,revision,size)&&(!"ready".equals(active.status)||savedBytes(context,sha,size)==size)){
+             out.put("status",active.status);out.put("downloaded",active.transferred);call.resolve(out);return;
+         }
+-        java.io.File file=new java.io.File(new java.io.File(context.getCacheDir(),UPDATE_CACHE),sha+".apk");
+-        long count=file.isFile()?Math.min(size,file.length()):0;
++        long count=savedBytes(context,sha,size);
+         boolean ready=count==size&&receipt(sha,code,revision,size).equals(
+             context.getSharedPreferences(UPDATE_RECEIPT,Context.MODE_PRIVATE).getString("verified",""));
+         out.put("status",ready?"ready":count>0?"partial":"idle");
+@@ -123,10 +134,22 @@ public class TablohAppCorePlugin extends Plugin {
+         String url=call.getString("url"),sha=call.getString("sha256"),signer=call.getString("signerSha256"),version=call.getString("version");
+         Integer code=call.getInt("code"),size=call.getInt("size"),revision=call.getInt("revision");
+         if(!Boolean.TRUE.equals(call.getBoolean("confirm"))||url==null||!AppCoreApkTransfer.digest(sha)||!AppCoreApkTransfer.digest(signer)||version==null||version.isEmpty()||version.length()>50||code==null||code<1||size==null||size<1||size>AppCoreApkTransfer.MAX_BYTES||revision==null||revision<1){call.reject("Invalid or unconfirmed release");return;}
+-        if(!UPDATE_BUSY.compareAndSet(false,true)){call.reject("Update download busy");return;}
++        if(!claimDownload()){call.reject("Update download busy");return;}
+         Context context=getContext().getApplicationContext();
+-        AppCoreUpdateDownloadService.Lease lease=AppCoreUpdateDownloadService.request(context);
++        AppCoreUpdateDownloadService.Request request=new AppCoreUpdateDownloadService.Request(url,sha,signer,version,code,size,revision);
++        AppCoreUpdateDownloadService.Lease lease=AppCoreUpdateDownloadService.request(context,request);
++        enqueueDownload(context,lease,this,call);
++    }
++    static void restartDownload(Context context,AppCoreUpdateDownloadService.Lease lease){
++        enqueueDownload(context,lease,null,null);
++    }
++    private static void enqueueDownload(Context context,AppCoreUpdateDownloadService.Lease lease,
++                                        TablohAppCorePlugin plugin,PluginCall call){
++        AppCoreUpdateDownloadService.Request request=lease.request;
++        String url=request.url,sha=request.sha,signer=request.signer,version=request.version;
++        int code=request.code,size=request.size,revision=request.revision;
+         DownloadSnapshot state=new DownloadSnapshot(sha,code,revision,size);
++        state.transferred=savedBytes(context,sha,size);
+         activeDownload=state;
+         UPDATE_EXEC.execute(()->{
+             java.io.File file=null;
+@@ -142,9 +165,8 @@ public class TablohAppCorePlugin extends Plugin {
+                 requirePublishedUpdate(url,sha,signer,version,code,size,revision,packageVersion(installed));
+                 SharedPreferences cached=context.getSharedPreferences(UPDATE_RECEIPT,Context.MODE_PRIVATE);
+                 cached.edit().remove("verified").apply();
+-                java.io.File dir=new java.io.File(context.getCacheDir(),UPDATE_CACHE);
+-                if(!dir.isDirectory()&&!dir.mkdirs())throw new java.io.IOException("Update cache unavailable");
+-                file=new java.io.File(dir,sha+".apk");
++                file=AppCoreApkTransfer.adoptPartial(durableFile(context,sha),legacyFile(context,sha),size);
++                java.io.File dir=file.getParentFile();
+                 java.io.File[] old=dir.listFiles();
+                 if(old!=null)for(java.io.File item:old)if(!item.equals(file)&&item.isFile()&&item.getName().matches("[a-f0-9]{64}[.]apk"))item.delete();
+                 final long[] last={-1000};
+@@ -152,18 +174,19 @@ public class TablohAppCorePlugin extends Plugin {
+                     if(lease.closed)throw new java.util.concurrent.CancellationException("Background transfer stopped");
+                     state.transferred=downloaded;
+                     state.status=downloaded==total?"verifying":"downloading";
++                    AppCoreUpdateDownloadService.progress(context,lease,downloaded,total);
+                     long now=android.os.SystemClock.elapsedRealtime();
+                     if(downloaded!=0&&downloaded!=total&&now-last[0]<250)return;
+                     last[0]=now;JSObject event=new JSObject();event.put("downloaded",downloaded);event.put("total",total);event.put("sha256",sha);
+-                    try{notifyListeners("updateDownloadProgress",event);}catch(RuntimeException detached){/* UI may be gone. */}
++                    try{if(plugin!=null)plugin.notifyListeners("updateDownloadProgress",event);}catch(RuntimeException detached){/* UI may be gone. */}
+                 };
+                 for(int attempt=0;;attempt++){
+                     if(lease.closed)throw new java.util.concurrent.CancellationException("Background transfer stopped");
+                     try{AppCoreApkTransfer.download(uri,file,size,sha,progress);break;}
+                     catch(java.io.IOException interrupted){
+-                        if(lease.closed||attempt>=3||!AppCoreApkTransfer.canRetry(interrupted))throw interrupted;
++                        if(lease.closed||attempt>=5||!AppCoreApkTransfer.canRetry(interrupted))throw interrupted;
+                         state.status="waiting";
+-                        Thread.sleep((2L<<attempt)*1000L);
++                        Thread.sleep(Math.min(30L,2L<<attempt)*1000L);
+                         state.status="downloading";
+                     }
+                 }
+@@ -173,14 +196,15 @@ public class TablohAppCorePlugin extends Plugin {
+                 }catch(Exception invalid){file.delete();throw invalid;}
+                 requirePublishedUpdate(url,sha,signer,version,code,size,revision,packageVersion(installed));
+                 if(lease.closed)throw new IllegalStateException("Background transfer stopped");
+-                cached.edit().putString("verified",receipt(sha,code,revision,size)).commit();
++                if(!cached.edit().putString("verified",receipt(sha,code,revision,size)).commit())throw new java.io.IOException("Cannot store verification receipt");
+                 state.status="ready";
++                legacyFile(context,sha).delete();
+                 JSObject result=new JSObject();result.put("verified",true);result.put("sha256",sha);result.put("code",code);result.put("size",size);
+-                try{call.resolve(result);}catch(RuntimeException detached){/* Verified state remains queryable. */}
++                try{if(call!=null)call.resolve(result);}catch(RuntimeException detached){/* Verified state remains queryable. */}
+             }catch(Exception e){
+-                state.transferred=file==null?0:Math.min(size,file.length());
++                state.transferred=savedBytes(context,sha,size);
+                 state.status="failed";
+-                call.reject("Update download or verification failed");
++                try{if(call!=null)call.reject("Update download or verification failed");}catch(RuntimeException detached){}
+             }finally{
+                 AppCoreUpdateDownloadService.finish(context,lease);
+                 UPDATE_BUSY.set(false);
+@@ -188,10 +212,10 @@ public class TablohAppCorePlugin extends Plugin {
+         });
+     }
+ 
+-    // Isolated FileProvider: only the private APK cache is shareable, never user backups.
++    // Isolated FileProvider: only the private APK directory is shareable, never user backups.
+     public static class UpdateFileProvider extends androidx.core.content.FileProvider {}
+ 
+-    private void requirePublishedUpdate(String url,String sha,String signer,String version,int code,int size,int revision,long installedCode) throws Exception {
++    private static void requirePublishedUpdate(String url,String sha,String signer,String version,int code,int size,int revision,long installedCode) throws Exception {
+         if(!correctProject())throw new IllegalStateException("Wrong update project");
+         com.google.firebase.firestore.DocumentSnapshot d=com.google.android.gms.tasks.Tasks.await(
+             com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("simpleReleases")
+@@ -227,7 +251,7 @@ public class TablohAppCorePlugin extends Plugin {
+                 android.content.pm.PackageInfo installed=pm.getPackageInfo(UPDATE_PACKAGE,flags);
+                 long installedCode=packageVersion(installed);
+                 if(code<=installedCode||!signer.equals(singleSigner(installed)))throw new IllegalStateException("Wrong version or signer");
+-                java.io.File file=new java.io.File(new java.io.File(context.getCacheDir(),UPDATE_CACHE),sha+".apk");
++                java.io.File file=AppCoreApkTransfer.adoptPartial(durableFile(context,sha),legacyFile(context,sha),size);
+                 if(!file.isFile()||file.length()!=size||!sha.equals(AppCoreApkTransfer.sha256(file)))throw new IllegalStateException("APK must be downloaded and verified again");
+                 android.content.pm.PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),flags);
+                 if(archive==null||!UPDATE_PACKAGE.equals(archive.packageName)||packageVersion(archive)!=code||
+@@ -337,7 +361,7 @@ public class TablohAppCorePlugin extends Plugin {
+     }
+ 
+     private SharedPreferences prefs() { return getContext().getSharedPreferences("appcore_diagnostics_v1",Context.MODE_PRIVATE); }
+-    private boolean correctProject() { return "appcore-2026".equals(FirebaseApp.getInstance().getOptions().getProjectId()); }
++    private static boolean correctProject() { return "appcore-2026".equals(FirebaseApp.getInstance().getOptions().getProjectId()); }
+     @PluginMethod public void diagnosticsStatus(PluginCall call) {
+         JSObject out=new JSObject(); out.put("enabled",prefs().getBoolean("enabled",false)); call.resolve(out);
+     }
+diff --git a/android/app/src/main/res/xml/tabloh_update_paths.xml b/android/app/src/main/res/xml/tabloh_update_paths.xml
+index feced2a..1848522 100644
+--- a/android/app/src/main/res/xml/tabloh_update_paths.xml
++++ b/android/app/src/main/res/xml/tabloh_update_paths.xml
+@@ -1,2 +1,2 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="verified_apk" path="appcore-update-private/" /></paths>
++<paths xmlns:android="http://schemas.android.com/apk/res/android"><files-path name="verified_apk" path="appcore-update-private/" /></paths>
+diff --git a/tests/AppCoreApkResumeTest.java b/tests/AppCoreApkResumeTest.java
+new file mode 100644
+index 0000000..f7bceed
+--- /dev/null
++++ b/tests/AppCoreApkResumeTest.java
+@@ -0,0 +1,76 @@
++package com.altabloh.app;
++
++import java.io.*;
++import java.net.*;
++import java.nio.file.*;
++import java.util.*;
++import javax.net.ssl.*;
++import java.security.cert.Certificate;
++
++/** Runs without Android SDK; exercises the real HTTPS transfer through a deterministic protocol fixture. */
++public final class AppCoreApkResumeTest {
++    static final byte[] APK=new byte[131072];
++    static final List<String> ranges=new ArrayList<>();
++    static final URI URL=URI.create("https://github.com/drkarimelshenawy/AppCore/releases/download/test/signed.apk");
++    static boolean interrupt=true,ignore=false,badRange=false;
++    static void check(boolean ok,String detail){if(!ok)throw new AssertionError(detail);}
++    static final class Connection extends HttpsURLConnection {
++        String range;final boolean redirect;
++        Connection(java.net.URL u){super(u);redirect=u.getHost().equals("github.com");}
++        @Override public void setRequestProperty(String k,String v){if(k.equals("Range"))range=v;}
++        @Override public int getResponseCode(){if(redirect)return 302;ranges.add(range==null?"full":range);return range==null||ignore?200:206;}
++        int offset(){return range==null||ignore?0:Integer.parseInt(range.substring(6,range.length()-1));}
++        @Override public String getHeaderField(String k){
++            if(k.equals("Location")&&redirect)return "https://release-assets.githubusercontent.com/release/test?token=fixture";
++            if(k.equals("Content-Range")&&range!=null&&!ignore)return "bytes "+(badRange?offset()+1:offset())+"-"+(APK.length-1)+"/"+APK.length;
++            return null;
++        }
++        @Override public long getContentLengthLong(){return APK.length-offset();}
++        @Override public InputStream getInputStream(){
++            if(interrupt){interrupt=false;return new ByteArrayInputStream(APK,offset(),65536);}
++            return new ByteArrayInputStream(APK,offset(),APK.length-offset());
++        }
++        @Override public void disconnect(){}
++        @Override public void connect(){}
++        @Override public boolean usingProxy(){return false;}
++        @Override public String getCipherSuite(){return "";}
++        @Override public Certificate[] getLocalCertificates(){return null;}
++        @Override public Certificate[] getServerCertificates(){return null;}
++    }
++    static void failure(RunnableThrowing r,String message)throws Exception{
++        try{r.run();throw new AssertionError("expected "+message);}
++        catch(IOException e){check(e.getMessage().contains(message),e.toString());}
++    }
++    interface RunnableThrowing{void run()throws Exception;}
++    public static void main(String[] args)throws Exception{
++        for(int i=0;i<APK.length;i++)APK[i]=(byte)(i^(i>>>8));
++        java.net.URL.setURLStreamHandlerFactory(protocol->protocol.equals("https")?new URLStreamHandler(){
++            @Override protected URLConnection openConnection(java.net.URL u){return new Connection(u);}
++        }:null);
++        Path root=Files.createTempDirectory("tabloh-apk-resume-fixture");
++        File reference=root.resolve("expected").toFile();Files.write(reference.toPath(),APK);
++        String sha=AppCoreApkTransfer.sha256(reference);
++        File cache=root.resolve("cache").toFile();
++        File durable=root.resolve("files").resolve(sha+".apk").toFile();
++        failure(()->AppCoreApkTransfer.download(URL,cache,APK.length,sha,(n,t)->{}),"Incomplete download");
++        check(cache.length()==65536,"interruption retains exact prefix");
++        check(AppCoreApkTransfer.savedLength(durable,cache,APK.length)==65536,"status restores exact prefix after recreation");
++        AppCoreApkTransfer.adoptPartial(durable,cache,APK.length);
++        check(durable.length()==65536&&!cache.exists(),"migration retained prefix");
++        ignore=true;failure(()->AppCoreApkTransfer.download(URL,durable,APK.length,sha,(n,t)->{}),"Range ignored");
++        check(durable.length()==65536,"ignored Range did not truncate");
++        ignore=false;badRange=true;failure(()->AppCoreApkTransfer.download(URL,durable,APK.length,sha,(n,t)->{}),"Invalid content range");
++        check(durable.length()==65536,"wrong Content-Range did not append");
++        badRange=false;List<Long> progress=new ArrayList<>();
++        AppCoreApkTransfer.download(URL,durable,APK.length,sha,(n,t)->progress.add(n));
++        check(progress.get(0)==65536&&progress.get(progress.size()-1)==APK.length,"progress starts at saved offset");
++        check(AppCoreApkTransfer.sha256(durable).equals(sha),"resumed digest");
++        check(ranges.equals(Arrays.asList("full","bytes=65536-","bytes=65536-","bytes=65536-")),"redirect preserves Range "+ranges);
++        int before=ranges.size();AppCoreApkTransfer.download(URL,durable,APK.length,sha,(n,t)->{});
++        check(ranges.size()==before,"already verified file not redownloaded");
++        check(!AppCoreApkTransfer.initialUrl(URI.create("https://example.com/test.apk")),"unsafe origin rejected");
++        check(!AppCoreApkTransfer.redirectUrl(URI.create("http://release-assets.githubusercontent.com/test")),"unsafe redirect rejected");
++        check(AppCoreApkTransfer.canRetry(new IOException("Range ignored")),"ignored Range retryable");
++        System.out.println("PASS: interruption, migration, saved offset, ignored Range, wrong range, redirected resume, digest, no duplicate network, URL restrictions");
++    }
++}
+diff --git a/tests/appcore-update-resume.test.cjs b/tests/appcore-update-resume.test.cjs
+new file mode 100644
+index 0000000..8df46ae
+--- /dev/null
++++ b/tests/appcore-update-resume.test.cjs
+@@ -0,0 +1,38 @@
++const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
++const source=fs.readFileSync('android/app/src/main/assets/public/assets/app.js','utf8');
++const start=source.indexOf('function openAppCoreUpdate('),end=source.indexOf('\nconst DRIVER_STORE=',start);
++assert.ok(start>=0&&end>start);
++const release={code:1030000,version:'1.3.0',sha256:'a'.repeat(64),size:1000,revision:18};
++const flush=()=>new Promise(r=>setImmediate(r));
++function fixture(native,download){
++ let nodes={},polls=[];
++ const ids=['settingsUpdate','updateAction','updateCheckAgain','updateStatus','updateAvailable','updateVersion','updateProgress','updateMeter','updatePercent','updateBytes','updateLater'];
++ const add=()=>Object.fromEntries(ids.map(id=>[id,{isConnected:true,dataset:{},textContent:'',classList:{add(){}},toggleAttribute(){},removeAttribute(){},closest(){return this}}]));
++ const context={window:{TablohNativeApp:true,TablohAppCoreUpdate:{downloadStatus:async()=>({...native}),download,check:async()=>release}},
++   document:{getElementById:id=>nodes[id],documentElement:{lang:'en'}},T:(a,b)=>b,esc:s=>s,drawerIcon:()=>'',APP_VERSION:'1.2.9',appCoreUpdateTask:null,
++   bottomSheet:()=>{nodes=add()},closeSheet:()=>{for(const n of Object.values(nodes))n.isConnected=false;nodes={}},setTimeout:f=>{polls.push(f)}};
++ vm.createContext(context);vm.runInContext(source.slice(start,end),context);
++ return {open(){context.openAppCoreUpdate(release)},get id(){return nodes},
++  async poll(){const pending=polls;polls=[];for(const f of pending)await f();await flush()}};
++}
++test('actual update modal resumes from stored bytes and never starts a duplicate download',async()=>{
++ let native={status:'partial',downloaded:110,total:1000},starts=0,progress,resolve;
++ const done=new Promise(r=>resolve=r);
++ const f=fixture(native,async(_,onProgress)=>{starts++;progress=onProgress;return done});
++ f.open();await flush();assert.equal(f.id.updateMeter.value,11);assert.equal(f.id.settingsUpdate.dataset.state,'retry');
++ // Repeated taps cannot create two jobs before native status catches up.
++ await Promise.all([f.id.updateAction.onclick(),f.id.updateAction.onclick()]);await flush();
++ assert.equal(starts,1);assert.equal(f.id.updateMeter.value,11);
++ native.status='waiting';native.downloaded=170;progress(170,1000);await f.poll();
++ assert.equal(f.id.settingsUpdate.dataset.state,'waiting');assert.equal(f.id.updateMeter.value,17);
++ f.id.updateLater.onclick();f.open();await flush();
++ assert.equal(f.id.updateMeter.value,17);assert.equal(f.id.settingsUpdate.dataset.state,'waiting');assert.equal(starts,1);
++ native.status='ready';native.downloaded=1000;resolve();await flush();await f.poll();
++ assert.equal(f.id.settingsUpdate.dataset.state,'install');assert.equal(f.id.updateMeter.value,100);
++});
++test('recreated WebView obtains native waiting state without a fresh download',async()=>{
++ let starts=0,native={status:'waiting',downloaded:220,total:1000};
++ const f=fixture(native,async()=>{starts++});
++ f.open();await flush();assert.equal(f.id.settingsUpdate.dataset.state,'waiting');assert.equal(f.id.updateMeter.value,22);assert.equal(starts,0);
++ native.status='failed';await f.poll();assert.equal(f.id.settingsUpdate.dataset.state,'retry');assert.equal(f.id.updateMeter.value,22);
++});

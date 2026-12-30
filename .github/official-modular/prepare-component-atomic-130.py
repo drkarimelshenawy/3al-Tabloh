@@ -15,6 +15,10 @@ subprocess.run(["python3",str(here/"prepare-component-revisions-130.py"),str(src
 patch=here/"component-atomic-130.patch"
 subprocess.run(["git","apply","--check",str(patch)],cwd=src,check=True)
 subprocess.run(["git","apply",str(patch)],cwd=src,check=True)
+# Durable core APK downloader (independent from component downloads).
+resume_patch=here/"app-update-resume.patch"
+subprocess.run(["git","apply","--check",str(resume_patch)],cwd=src,check=True)
+subprocess.run(["git","apply",str(resume_patch)],cwd=src,check=True)
 if a.module:
  manifest=src/"android"/a.module/"src/main/AndroidManifest.xml"
  s=manifest.read_text()
