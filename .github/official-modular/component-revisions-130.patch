@@ -1,0 +1,494 @@
+diff --git a/android/app/src/main/assets/public/assets/component-pilot-ui.js b/android/app/src/main/assets/public/assets/component-pilot-ui.js
+index e085d26..4431e64 100644
+--- a/android/app/src/main/assets/public/assets/component-pilot-ui.js
++++ b/android/app/src/main/assets/public/assets/component-pilot-ui.js
+@@ -1,7 +1,7 @@
+ /* One optional module pilot. UI requests Android's signed split installer, never executes downloaded code. */
+ (function(root){'use strict';
+  const bridge=()=>root.Capacitor?.Plugins?.TablohComponents;
+- const safeCode=e=>{const v=String(e?.code||e?.message||'');return ['component-context','component-install-or-verification-failed','component-busy','component-confirmation-required','component-queue-failed','component-import-failed','component-ready-missing','component-unsupported'].includes(v)||/^component-(?:catalog(?:-verify)?|signature|identity|apk(?:-verify)?)-(?:timeout|dns|tls|connect|failed|size|storage|encoding|source|redirect|resume-unsupported|resume-invalid|incomplete|http-[1-5][0-9]{2})$/.test(v)||/^component-(?:session-failed|confirmation-failed|installer-status--?[0-9]{1,3})$/.test(v)?v:'component-bridge-error'};
++ const safeCode=e=>{const v=String(e?.code||e?.message||'');return ['component-context','component-install-or-verification-failed','component-busy','component-confirmation-required','component-queue-failed','component-import-failed','component-ready-missing','component-unsupported','component-revision-rejected','component-session-unconfirmed'].includes(v)||/^component-(?:catalog(?:-verify)?|signature|identity|apk(?:-verify)?)-(?:timeout|dns|tls|connect|failed|size|storage|encoding|source|redirect|resume-unsupported|resume-invalid|incomplete|http-[1-5][0-9]{2})$/.test(v)||/^component-(?:session-failed|confirmation-failed|installer-status--?[0-9]{1,3})$/.test(v)?v:'component-bridge-error'};
+  const status=async(module="receipt_ocr")=>{
+   if(!bridge()?.status)return {status:'unavailable',installed:false,code:'component-bridge-missing'};
+   try{return await bridge().status({module})||{status:'unavailable',installed:false,code:'component-bridge-empty'}}
+@@ -45,7 +45,7 @@
+   const icon=id=>{let n=el('span','dc-icon dc-icon-'+id);n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(SVG[id]||SVG.download)+'</svg>';return n};
+   const active=s=>ACTIVE.has(s.status);
+   const installing=s=>['installing','confirmation','pending','restart'].includes(s.status);
+-  const ready=s=>s.status==='ready'||(s.ready===true&&['permission','error'].includes(s.status)&&!s.installed);
++  const ready=s=>s.status==='ready'||(s.ready===true&&['permission','error'].includes(s.status));
+   const number=new Intl.NumberFormat(en?'en-US':'ar-EG');
+   const label=s=>({loading:t('جارٍ التحقق من الحالة','Checking status'),installed:t('مثبت وجاهز','Installed and ready'),missing:t('غير مثبت','Not installed'),queued:t('في انتظار التنزيل','Download queued'),downloading:t('جارٍ التنزيل','Downloading'),verifying:t('جارٍ التحقق من الحزمة','Verifying package'),ready:t('جاهز للتثبيت','Ready to install'),paused:t('متوقف مؤقتًا','Paused'),cancelled:t('تم إيقاف التنزيل','Download stopped'),working:t('جارٍ المعالجة','Processing'),installing:t('جارٍ تجهيز التثبيت','Preparing installation'),pending:t('جارٍ التثبيت','Installing'),confirmation:t('أكّد التثبيت في نافذة أندرويد','Confirm Android installation'),restart:t('أعد فتح التطبيق لتفعيل الحزمة','Reopen the app to activate'),permission:t('يحتاج إذن التثبيت','Installation permission required'),error:t('تعذرت العملية','Operation failed'),unavailable:t('غير متاح','Unavailable')})[s.status]||t('غير مثبت','Not installed');
+   const button=(text,kind,m,action,fn,disabled=false)=>{const b=el('button','dc-btn dc-'+kind,text);b.type='button';b.dataset.dcAction=action;b.dataset.dcModule=m.id;b.disabled=disabled||busy.has(m.id);b.onclick=fn;return b};
+@@ -64,14 +64,16 @@
+    const action=el('div','dc-actions');
+    const add=(title,kind,id,fn,disabled)=>action.append(button(title,kind,m,id,fn,disabled));
+    if(s.status==='installed'){
++    if(s.updateAvailable===true)add(t('تحديث الحزمة','Update component'),'primary','update',()=>invoke(m,'download'));
+     if(m.id==='tabloh_smart'){
+      add(t('فتح Smart Drive','Open Smart Drive'),'primary','open-drive',()=>actions.openSmart?.('smart'));
+      add(t('فتح Smart Home','Open Smart Home'),'secondary','open-home',()=>actions.openSmart?.('smart-home'));
+     }else if(m.id==='navigation'){add(t('إعدادات الملاحة','Navigation settings'),'primary','open-nav',()=>actions.openNavigation?.());}
++    add(t('تثبيت تحديث من ملف','Install update from file'),'secondary','import',()=>invoke(m,'importPackage'));
+     add(t('إزالة الحزمة','Remove component'),'danger','remove',()=>{if(root.confirm?.(t('إزالة هذه الحزمة فقط؟ بياناتك وعربياتك ورحلاتك ستظل محفوظة.','Remove only this component? Your vehicles, trips and records will remain.')))void invoke(m,'removePackage',{confirm:true},false);});
+    }else if(ready(s)){
+     const warn=el('div','dc-note dc-install-note',t('الحزمة جاهزة. قد يُغلق التطبيق مؤقتاً أثناء تثبيت أندرويد. افتحه مجددًا بعد التثبيت؛ بياناتك محفوظة.','Package ready. Android may close the app temporarily; reopen it after the installer finishes. Your data will remain.'));
+-    box.append(warn);add(t('تثبيت الآن','Install now'),'primary','install',()=>invoke(m,'installDownloaded',{confirm:true}));
++    box.append(warn);add(s.installed?t('تثبيت التحديث','Install update'):t('تثبيت الآن','Install now'),'primary','install',()=>invoke(m,'installDownloaded',{confirm:true}));
+     add(t('لاحقًا','Later'),'secondary','later',()=>{selected=null;draw()});
+    }else if(['queued','downloading','verifying'].includes(s.status)){
+     add(t('إيقاف مؤقت','Pause'),'secondary','pause',()=>invoke(m,'pauseDownload',{},false));
+@@ -149,11 +151,13 @@
+    const metaRow=el('div','dc-card-meta');
+    const size=mb(s.total||s.listedBytes);if(size)metaRow.append(el('span','dc-size',size));
+    else metaRow.append(el('span','dc-size',catalogChecked.has(m.id)?t('الحجم عند الاتصال','Size available when online'):t('جارٍ التحقق من الحجم…','Checking size…')));
++   if(s.installed&&Number.isInteger(s.installedRevision)&&s.installedRevision>=0)metaRow.append(el('span','dc-size',t('مراجعة ','Revision ')+s.installedRevision));
++   if(s.updateAvailable===true)metaRow.append(el('span','dc-status dc-success',t('تحديث متاح','Update available')+' · '+s.availableRevision));
+    if(!details)metaRow.append(el('span','dc-status dc-'+(s.status==='installed'||s.status==='ready'?'success':active(s)?'active':'neutral'),label(s)));
+    titles.append(metaRow);head.append(icon(m.icon),titles);
+    if(details){box.append(head,stepper(s),stageCard(m,s));return box}
+    const compactMissing=s.status==='missing'&&!s.ready;
+-   if(s.status==='installed')head.append(button(t('إدارة','Manage'),'secondary',m,'manage',()=>navigate(m)));
++   if(s.status==='installed')head.append(button(s.updateAvailable?t('تحديث','Update'):t('إدارة','Manage'),s.updateAvailable?'primary':'secondary',m,s.updateAvailable?'update':'manage',()=>s.updateAvailable?invoke(m,'download'):navigate(m)));
+    else if(compactMissing)confirmations(m,s,head);
+    else if(!['loading','unavailable'].includes(s.status))head.append(button(t('التفاصيل','Details'),'secondary',m,'details',()=>navigate(m)));
+    box.append(head);
+@@ -195,7 +199,7 @@
+   }
+   async function refreshCatalog(){
+    if(refreshingCatalog||!bridge()?.catalogInfo)return;refreshingCatalog=true;catalogIssue=false;draw();
+-   await Promise.all(modules.map(async m=>{catalogChecked.add(m.id);try{const r=await bridge().catalogInfo({module:m.id});if(Number(r?.bytes)>0)states.set(m.id,{...states.get(m.id),listedBytes:Number(r.bytes)});}catch(e){catalogIssue=true;/* retain last authenticated metadata, never invent sizes */}}));
++   await Promise.all(modules.map(async m=>{catalogChecked.add(m.id);try{const r=await bridge().catalogInfo({module:m.id});if(Number(r?.bytes)>0)states.set(m.id,{...states.get(m.id),listedBytes:Number(r.bytes),availableRevision:r.availableRevision??states.get(m.id).availableRevision});}catch(e){catalogIssue=true;/* retain last authenticated metadata, never invent sizes */}}));
+    refreshingCatalog=false;await refresh();draw();
+   }
+   async function refresh(){
+@@ -204,8 +208,8 @@
+     const prev=JSON.stringify([...states]);const rows=await Promise.all(modules.map(async m=>[m.id,await status(m.id)]));
+     if(stopped||!host.isConnected)return;
+     for(const [id,data] of rows){states.set(id,{...states.get(id),...data});
+-     if(!catalogChecked.has(id)&&!data.total&&!data.listedBytes&&bridge()?.catalogInfo){
+-      catalogChecked.add(id);void bridge().catalogInfo({module:id}).then(r=>{if(!stopped&&host.isConnected&&Number(r?.bytes)>0){states.set(id,{...states.get(id),listedBytes:Number(r.bytes)});draw();}}).catch(()=>{if(host.isConnected)draw()});
++     if(!catalogChecked.has(id)&&bridge()?.catalogInfo){
++      catalogChecked.add(id);void bridge().catalogInfo({module:id}).then(r=>{if(!stopped&&host.isConnected&&Number(r?.bytes)>0){states.set(id,{...states.get(id),listedBytes:Number(r.bytes),availableRevision:r.availableRevision??states.get(id)?.availableRevision});void refresh();draw();}}).catch(()=>{if(host.isConnected)draw()});
+      }
+     }
+     if(prev!==JSON.stringify([...states]))draw();
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java b/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java
+index dbab652..5d37e42 100644
+--- a/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java
+@@ -44,12 +44,13 @@ public final class ComponentDownloadWorker extends Worker {
+             // An older cancelled job may still be closing a socket. Never share file writers.
+             while(!(held=lock.tryLock(500,TimeUnit.MILLISECONDS)))check(s,gen);
+             check(s,gen);setForegroundAsync(foreground(s,0,0)).get();
+-            byte[] catalog=TablohComponentsPlugin.fetch(s,"catalog.json",8192,stage);check(s,gen);
+-            stage="signature";byte[] sig=TablohComponentsPlugin.fetch(s,"catalog.sig",1024,stage);check(s,gen);
+-            stage="identity";PublicKey signer=TablohComponentsPlugin.currentSigner(c);
+-            stage="catalog-verify";ComponentPackage.Catalog checked=ComponentPackage.verifyCatalog(catalog,sig,signer,s);
++            TablohComponentsPlugin.SignedOffer offer=TablohComponentsPlugin.offer(c,s);
++            byte[] catalog=offer.catalog,sig=offer.sig;
++            stage="catalog-verify";ComponentPackage.Catalog checked=offer.checked;
++            TablohComponentsPlugin.requireNewRevision(c,s,checked.revision);
++            ComponentDownloads.prefs(c,s).edit().putInt("availableRevision",checked.revision).putLong("listedBytes",checked.bytes).apply();
+             stage="apk";check(s,gen);
+-            File file=ComponentTransfer.fetch(ComponentDownloads.directory(c,s),TablohComponentsPlugin.componentUrl(s,s.file),s,checked,
++            File file=ComponentTransfer.fetch(ComponentDownloads.directory(c,s),checked.revision==0?TablohComponentsPlugin.componentUrl(s,s.file):ComponentReleaseHost.revisionUrl(s,ComponentPackage.VERSION,checked.revision),s,checked,
+                 ()->stopped(s,gen),(received,total,verifying)->{
+                     if(stopped(s,gen))return;
+                     long now=SystemClock.elapsedRealtime();
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentDownloads.java b/android/app/src/main/java/com/altabloh/app/ComponentDownloads.java
+index 10799ba..eab33f7 100644
+--- a/android/app/src/main/java/com/altabloh/app/ComponentDownloads.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentDownloads.java
+@@ -57,7 +57,7 @@ final class ComponentDownloads {
+         atomic(new File(dir,"catalog."+checked.sha256+".sig"),sig);
+         synchronized(ComponentDownloads.class){
+             if(!current(c,s,gen))throw new InterruptedIOException("component-paused");
+-            prefs(c,s).edit().putString("sha",checked.sha256).putLong("total",checked.bytes).putLong("received",checked.bytes)
++            prefs(c,s).edit().putString("sha",checked.sha256).putInt("readyRevision",checked.revision).putLong("total",checked.bytes).putLong("received",checked.bytes)
+                 .putString("state","ready").remove("code").commit();
+         }
+     }
+@@ -68,7 +68,7 @@ final class ComponentDownloads {
+         byte[] cat,sig;try(InputStream in=new FileInputStream(new File(dir,"catalog."+sha+".json"))){cat=ComponentPackage.bounded(in,8192);}
+         try(InputStream in=new FileInputStream(new File(dir,"catalog."+sha+".sig"))){sig=ComponentPackage.bounded(in,1024);}
+         ComponentPackage.Catalog checked=ComponentPackage.verifyCatalog(cat,sig,signer,s);
+-        if(!sha.equals(checked.sha256))throw new IOException("component-catalog-verify-failed");
++        if(p.getInt("readyRevision",0)!=checked.revision||!sha.equals(checked.sha256))throw new IOException("component-catalog-verify-failed");
+         return ComponentPackage.verifyPayloadFile(checked,new File(dir,"payload."+sha+".partial"),s);
+     }
+     static void importArchive(Context c,ComponentSpec s,InputStream in,PublicKey signer)throws Exception{
+@@ -77,6 +77,7 @@ final class ComponentDownloads {
+         String gen=begin(c,s);
+         try{
+             ComponentPackage.Archive a=ComponentPackage.readArchive(in,signer,s);
++            TablohComponentsPlugin.requireNewRevision(c,s,a.checked.revision);
+             progress(c,s,gen,"verifying",a.checked.bytes,a.checked.bytes,"");
+             File dir=directory(c,s);if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("component-apk-storage");
+             atomic(new File(dir,"payload."+a.checked.sha256+".partial"),a.pkg.apk);
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentInstallReceiver.java b/android/app/src/main/java/com/altabloh/app/ComponentInstallReceiver.java
+index 7e0fd83..09a18b1 100644
+--- a/android/app/src/main/java/com/altabloh/app/ComponentInstallReceiver.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentInstallReceiver.java
+@@ -23,11 +23,24 @@ public final class ComponentInstallReceiver extends BroadcastReceiver {
+             p.edit().putString("state","error").putString("error","component-confirmation-failed").apply();
+         }else {
+             boolean removing="remove".equals(p.getString("operation","install"));
++            boolean success=status==PackageInstaller.STATUS_SUCCESS;
++            if(success&&(p.getLong("expectedBuild",-1)!=ComponentPackage.VERSION||
++                    TablohComponentsPlugin.installedRevision(context,module)!=p.getInt("expectedRevision",-3))){
++                // The process may be replaced by the installer; do not mark an unconfirmed revision as successful.
++                p.edit().remove("session").remove("operation").remove("expectedRevision").remove("expectedBuild")
++                    .putString("state","error").putString("error","component-session-unconfirmed").apply();
++                return;
++            }
++            if(success&&!removing){
++                try{ComponentSpec spec=ComponentSpec.select(module,Build.SUPPORTED_ABIS);
++                    TablohComponentsPlugin.revisionFloor(context,spec,TablohComponentsPlugin.installedRevision(context,module));}
++                catch(RuntimeException ignored){}
++            }
+             if(status==PackageInstaller.STATUS_SUCCESS&&!removing)p.edit().putBoolean("showCompletion",true).apply();
+             if(status==PackageInstaller.STATUS_SUCCESS&&removing){
+                 try{ComponentSpec spec=ComponentSpec.select(module,Build.SUPPORTED_ABIS);ComponentDownloads.prefs(context,spec).edit().putString("state","missing").remove("sha").remove("received").remove("total").apply();}catch(RuntimeException ignored){}
+             }
+-            p.edit().remove("session").remove("operation").putString("state",status==PackageInstaller.STATUS_SUCCESS?(removing?"missing":"restart"):status==PackageInstaller.STATUS_FAILURE_ABORTED?"cancelled":"error").putString("error",status==PackageInstaller.STATUS_SUCCESS?"":"component-installer-status-"+status).apply();
++            p.edit().remove("session").remove("operation").remove("expectedRevision").remove("expectedBuild").putString("state",status==PackageInstaller.STATUS_SUCCESS?(removing?"missing":"restart"):status==PackageInstaller.STATUS_FAILURE_ABORTED?"cancelled":"error").putString("error",status==PackageInstaller.STATUS_SUCCESS?"":"component-installer-status-"+status).apply();
+         }
+     }
+ }
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentPackage.java b/android/app/src/main/java/com/altabloh/app/ComponentPackage.java
+index b268be0..3511a12 100644
+--- a/android/app/src/main/java/com/altabloh/app/ComponentPackage.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentPackage.java
+@@ -21,12 +21,12 @@ final class ComponentPackage {
+     static final long VERSION=1020900L;
+     static final String MODULE="receipt_ocr",FILE="receipt_ocr.apk";
+     static final int MAX_APK=12*1024*1024;
+-    final byte[] apk; final File apkFile; final ComponentSpec spec;
++    final byte[] apk; final File apkFile; final ComponentSpec spec; final int revision;
+     long size(){return apkFile!=null?apkFile.length():apk.length;}
+     InputStream openApk()throws IOException{return apkFile!=null?new FileInputStream(apkFile):new ByteArrayInputStream(apk);}
+     void clearVerifiedCache(){if(apkFile!=null)apkFile.delete();}
+-    private ComponentPackage(byte[] apk,ComponentSpec spec){this.apk=apk;this.apkFile=null;this.spec=spec;}
+-    private ComponentPackage(File file,ComponentSpec spec){this.apk=null;this.apkFile=file;this.spec=spec;}
++    private ComponentPackage(byte[] apk,ComponentSpec spec,int revision){this.apk=apk;this.apkFile=null;this.spec=spec;this.revision=revision;}
++    private ComponentPackage(File file,ComponentSpec spec,int revision){this.apk=null;this.apkFile=file;this.spec=spec;this.revision=revision;}
+     static ComponentSpec ocr(){return ComponentSpec.select(MODULE,null);}
+     static byte[] bounded(InputStream input,int max)throws IOException{
+         ByteArrayOutputStream out=new ByteArrayOutputStream();
+@@ -36,8 +36,9 @@ final class ComponentPackage {
+     }
+     static String hex(byte[] bytes){StringBuilder s=new StringBuilder();for(byte b:bytes)s.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return s.toString();}
+     static final class Catalog {
+-        final long bytes; final String sha256;
+-        Catalog(long bytes,String sha256){this.bytes=bytes;this.sha256=sha256;}
++        final long bytes; final String sha256; final int revision;
++        Catalog(long bytes,String sha256){this(bytes,sha256,0);}
++        Catalog(long bytes,String sha256,int revision){this.bytes=bytes;this.sha256=sha256;this.revision=revision;}
+     }
+     static Catalog verifyCatalog(byte[] catalog,byte[] sig,PublicKey signer)throws Exception{return verifyCatalog(catalog,sig,signer,ocr());}
+     static Catalog verifyCatalog(byte[] catalog,byte[] sig,PublicKey signer,ComponentSpec spec)throws Exception{
+@@ -45,20 +46,23 @@ final class ComponentPackage {
+         Signature verifier=Signature.getInstance("SHA256withRSA");verifier.initVerify(signer);verifier.update(catalog);
+         if(!verifier.verify(sig))throw new IOException("catalog-signature");
+         JSONObject m=new JSONObject(new String(catalog,java.nio.charset.StandardCharsets.UTF_8));
+-        if(m.optInt("schema")!=1||!PACKAGE.equals(m.optString("package"))||m.optLong("versionCode")!=VERSION||!spec.id.equals(m.optString("module"))||!spec.file.equals(m.optString("file"))||!spec.abi.equals(m.optString("abi","")))throw new IOException("catalog-identity");
++        int schema=m.optInt("schema");
++        if((schema!=1&&schema!=2)||!PACKAGE.equals(m.optString("package"))||m.optLong("versionCode")!=VERSION||!spec.id.equals(m.optString("module"))||!spec.file.equals(m.optString("file"))||!spec.abi.equals(m.optString("abi","")))throw new IOException("catalog-identity");
+         long bytes=m.optLong("bytes");String sha=m.optString("sha256");
+         if(bytes<1||bytes>spec.max||!sha.matches("[0-9a-f]{64}"))throw new IOException("catalog-payload-metadata");
+-        return new Catalog(bytes,sha);
++        int revision=0;
++        if(schema==2){Object value=m.opt("revision");if(!(value instanceof Integer)||((Integer)value)<1)throw new IOException("catalog-revision");revision=(Integer)value;}
++        return new Catalog(bytes,sha,revision);
+     }
+     static ComponentPackage verifyPayload(Catalog catalog,byte[] apk)throws Exception{return verifyPayload(catalog,apk,ocr());}
+     static ComponentPackage verifyPayload(Catalog catalog,byte[] apk,ComponentSpec spec)throws Exception{
+         if(apk.length<1||apk.length>spec.max)throw new IOException("size-limit");
+         if(catalog.bytes!=apk.length||!catalog.sha256.equals(hex(MessageDigest.getInstance("SHA-256").digest(apk))))throw new IOException("package-integrity");
+-        return new ComponentPackage(apk,spec);
++        return new ComponentPackage(apk,spec,catalog.revision);
+     }
+     static ComponentPackage verifyPayloadFile(Catalog catalog,File file,ComponentSpec spec)throws Exception{
+         if(!TripDataInstaller.verified(file,catalog.bytes,catalog.sha256,new java.util.concurrent.atomic.AtomicBoolean()))throw new IOException("package-integrity");
+-        return new ComponentPackage(file,spec);
++        return new ComponentPackage(file,spec,catalog.revision);
+     }
+     static ComponentPackage verify(byte[] catalog,byte[] sig,byte[] apk,PublicKey signer)throws Exception{
+         return verifyPayload(verifyCatalog(catalog,sig,signer),apk);
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java b/android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java
+index b8b7633..6b67f84 100644
+--- a/android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java
++++ b/android/app/src/main/java/com/altabloh/app/ComponentReleaseHost.java
+@@ -45,8 +45,14 @@ final class ComponentReleaseHost {
+         return new URL("https://" + GITHUB + REPOSITORY_PATH + version + "/" + prefix + suffix);
+     }
+ 
++    static URL revisionUrl(ComponentSpec spec,long version,int revision) throws IOException {
++        if(version<=LEGACY_LAST_BUILD||revision<1)throw new IOException("component-release-version");
++        String prefix=spec.id+(spec.abi.isEmpty()?"":"-"+spec.abi);
++        return new URL("https://"+GITHUB+REPOSITORY_PATH+version+"/"+prefix+".r"+revision+".apk");
++    }
++
+     private static void validateName(ComponentSpec spec, String name) throws IOException {
+-        if (!"catalog.json".equals(name) && !"catalog.sig".equals(name) && !spec.file.equals(name))
++        if (!"update.catalog.json".equals(name) && !"update.catalog.sig".equals(name) && !"catalog.json".equals(name) && !"catalog.sig".equals(name) && !spec.file.equals(name))
+             throw new IOException("component-release-name");
+     }
+     private static boolean secure(URL url) {
+@@ -57,7 +63,7 @@ final class ComponentReleaseHost {
+         return GITHUB.equalsIgnoreCase(url.getHost()) && url.getQuery() == null
+             && url.getPath().startsWith(REPOSITORY_PATH)
+             && url.getPath().substring(REPOSITORY_PATH.length())
+-                .matches("[1-9][0-9]*/(?:tabloh_smart|receipt_ocr|navigation-(?:arm64-v8a|armeabi-v7a|x86|x86_64))\\.(?:apk|catalog\\.json|catalog\\.sig)");
++                .matches("[1-9][0-9]*/(?:tabloh_smart|receipt_ocr|navigation-(?:arm64-v8a|armeabi-v7a|x86|x86_64))\\.(?:apk|(?:update\\.)?catalog\\.(?:json|sig)|r[1-9][0-9]{0,9}\\.apk)");
+     }
+     private static boolean isLegacyStart(URL url) {
+         return LEGACY.equalsIgnoreCase(url.getHost()) && url.getQuery() == null
+diff --git a/android/app/src/main/java/com/altabloh/app/ComponentRevisionPolicy.java b/android/app/src/main/java/com/altabloh/app/ComponentRevisionPolicy.java
+new file mode 100644
+index 0000000..2eb73b6
+--- /dev/null
++++ b/android/app/src/main/java/com/altabloh/app/ComponentRevisionPolicy.java
+@@ -0,0 +1,10 @@
++package com.altabloh.app;
++/** Revisions are scoped to one Android build. Never downgrade an installed split. */
++final class ComponentRevisionPolicy {
++    static boolean permits(int installed,int floor,int candidate){
++        return installed>=-1&&floor>=0&&candidate>=0&&candidate>=floor&&(installed<0||candidate>installed);
++    }
++    static boolean updateAvailable(int installed,int floor,int candidate){
++        return installed>=0&&permits(installed,floor,candidate);
++    }
++}
+diff --git a/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java b/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
+index da2182a..1187f1d 100644
+--- a/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
++++ b/android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java
+@@ -69,6 +69,30 @@ public final class TablohComponentsPlugin extends Plugin {
+             return info.splitNames!=null&&Arrays.asList(info.splitNames).contains(id);
+         }catch(Exception e){return false;}
+     }
++    // Android's PackageManager, not web/local preference state, reports the actual split revision.
++    static int installedRevision(Context c,String module){
++        try{
++            PackageInfo info=c.getPackageManager().getPackageInfo(c.getPackageName(),0);
++            if(info.splitNames==null)return -1;
++            int i=Arrays.asList(info.splitNames).indexOf(module);
++            if(i<0)return -1;
++            return info.splitRevisionCodes!=null&&i<info.splitRevisionCodes.length?info.splitRevisionCodes[i]:-2;
++        }catch(Exception e){return -2;}
++    }
++    static synchronized int revisionFloor(Context c,ComponentSpec s,int installed){
++        SharedPreferences p=ComponentDownloads.prefs(c,s);
++        int floor=p.getInt("revisionFloor",0);
++        if(installed>floor){
++            if(!p.edit().putInt("revisionFloor",installed).commit())return -1;
++            return installed;
++        }
++        return floor;
++    }
++    static void requireNewRevision(Context c,ComponentSpec s,int candidate)throws java.io.IOException{
++        int installed=installedRevision(c,s.id);
++        if(!ComponentRevisionPolicy.permits(installed,revisionFloor(c,s,installed),candidate))
++            throw new java.io.IOException("component-revision-rejected");
++    }
+     private PublicKey currentSigner()throws Exception{return currentSigner(getContext());}
+     static PublicKey currentSigner(Context context)throws Exception{
+         PackageManager pm=context.getPackageManager();int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
+@@ -82,15 +106,21 @@ public final class TablohComponentsPlugin extends Plugin {
+         SharedPreferences state=prefs(c,module);int id=state.getInt("session",-1);
+         if(id<0)return false;
+         try{if(c.getPackageManager().getPackageInstaller().getSessionInfo(id)!=null)return true;}catch(Exception ignored){}
+-        state.edit().remove("session").putString("state",splitInstalled(c,module)?"restart":"missing").apply();
++        int actual=installedRevision(c,module), expected=state.getInt("expectedRevision",-3);
++        boolean removing="remove".equals(state.getString("operation","install"));
++        boolean matched=state.getLong("expectedBuild",-1)==ComponentPackage.VERSION&&actual==expected;
++        state.edit().remove("session").remove("operation").remove("expectedRevision").remove("expectedBuild")
++            .putString("state",matched?(removing?"missing":"restart"):"error")
++            .putString("error",matched?"":"component-session-unconfirmed").apply();
+         return false;
+     }
+     private boolean guard(PluginCall call,boolean removal,ComponentSpec spec){
+         if(!local()){call.reject("component-context","component-context");return false;}
+         for(String id:ComponentSpec.IDS)if(pendingSession(getContext(),id)){call.resolve(new JSObject().put("status","pending"));return false;}
+         boolean present=splitInstalled(getContext(),spec.id);
++        if(removal&&ComponentDownloads.active(ComponentDownloads.prefs(getContext(),spec).getString("state","missing"))){call.reject("component-busy");return false;}
+         if(removal&&!present){call.resolve(new JSObject().put("status","missing"));return false;}
+-        if(!removal&&present){call.resolve(new JSObject().put("status",assetReady(getContext(),spec.id)?"installed":"restart"));return false;}
++        if(!removal&&present&&(!ComponentDownloads.ready(getContext(),spec)||!ComponentRevisionPolicy.permits(installedRevision(getContext(),spec.id),revisionFloor(getContext(),spec,installedRevision(getContext(),spec.id)),ComponentDownloads.prefs(getContext(),spec).getInt("readyRevision",0)))){call.resolve(new JSObject().put("status","installed"));return false;}
+         if(Build.VERSION.SDK_INT>=26&&!getContext().getPackageManager().canRequestPackageInstalls()){
+             prefs(getContext(),spec.id).edit().putString("state","permission").apply();
+             getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getContext().getPackageName())));
+@@ -106,19 +136,23 @@ public final class TablohComponentsPlugin extends Plugin {
+         boolean awaiting=pendingSession(c,spec.id);
+         SharedPreferences job=ComponentDownloads.prefs(c,spec), installer=prefs(c,spec.id);
+         String saved=installer.getString("state","missing"), transfer=job.getString("state","missing");
+-        boolean ready=ComponentDownloads.ready(c,spec);
+-        String state="preparing".equals(saved)&&BUSY.get()?"installing":awaiting?("confirmation".equals(saved)?"confirmation":"installing"):present?"installed":split?"restart":
++        int installedRevision=installedRevision(c,spec.id), floor=revisionFloor(c,spec,installedRevision);
++        int availableRevision=job.getInt("availableRevision",-1);
++        boolean update=ComponentRevisionPolicy.updateAvailable(installedRevision,floor,availableRevision);
++        boolean ready=ComponentDownloads.ready(c,spec)&&ComponentRevisionPolicy.permits(installedRevision,floor,job.getInt("readyRevision",0));
++        String state="preparing".equals(saved)&&BUSY.get()?"installing":awaiting?("confirmation".equals(saved)?"confirmation":"installing"):present&&!update&&!ready&&!ComponentDownloads.active(transfer)?"installed":split&&!present?"restart":
+             ComponentDownloads.active(transfer)?transfer:"permission".equals(saved)&&ready?"permission":"error".equals(saved)&&ready?"error":("ready".equals(transfer)&&ready)?"ready":
+-            ("error".equals(transfer)||"paused".equals(transfer)||"cancelled".equals(transfer))?transfer:"error".equals(saved)?"error":"missing";
++            ("error".equals(transfer)||"paused".equals(transfer)||"cancelled".equals(transfer))?transfer:"error".equals(saved)?"error":present?"installed":"missing";
+         String code="error".equals(state)?(job.getString("code","").isEmpty()?installer.getString("error","component-install-or-verification-failed"):job.getString("code","")):"";
+-        call.resolve(new JSObject().put("status",state).put("installed",present&&!awaiting).put("splitPresent",split)
+-            .put("ready",ready&&!ComponentDownloads.active(transfer)&&!awaiting&&!split).put("received",job.getLong("received",0))
++        call.resolve(new JSObject().put("status",state).put("installed",present&&!awaiting).put("installedRevision",installedRevision).put("availableRevision",availableRevision).put("updateAvailable",update).put("splitPresent",split)
++            .put("ready",ready&&!ComponentDownloads.active(transfer)&&!awaiting).put("received",job.getLong("received",0))
+             .put("total",job.getLong("total",0)).put("listedBytes",job.getLong("listedBytes",0)).put("speed",job.getLong("speed",0)).put("abi",spec.abi).put("code",code));
+     });}
+     private static final class TransferFailure extends java.io.IOException {
+         final String code; TransferFailure(String code){super(code);this.code=code;}
+     }
+     static String safeTransferCode(String stage,Exception e){
++        if("component-revision-rejected".equals(e.getMessage()))return "component-revision-rejected";
+         if(e instanceof TransferFailure)return ((TransferFailure)e).code;
+         if(e instanceof ComponentReleaseHost.Failure)return ((ComponentReleaseHost.Failure)e).code;
+         if(e instanceof ComponentTransfer.Failure)return ((ComponentTransfer.Failure)e).code;
+@@ -137,15 +171,30 @@ public final class TablohComponentsPlugin extends Plugin {
+             try(InputStream in=c.getInputStream()){return ComponentPackage.bounded(in,max);}
+         }finally{c.disconnect();}
+     }
++    static final class SignedOffer {
++        final byte[] catalog,sig; final ComponentPackage.Catalog checked;
++        SignedOffer(byte[] catalog,byte[] sig,ComponentPackage.Catalog checked){this.catalog=catalog;this.sig=sig;this.checked=checked;}
++    }
++    static SignedOffer offer(Context c,ComponentSpec s)throws Exception{
++        byte[] catalog,sig;
++        boolean update=false;
++        if(ComponentPackage.VERSION>1020800L&&"com.altabloh.app".equals(ComponentPackage.PACKAGE)){
++            try{catalog=fetch(s,"update.catalog.json",8192,"catalog");update=true;}
++            catch(TransferFailure e){if(!"component-catalog-http-404".equals(e.code))throw e;catalog=fetch(s,"catalog.json",8192,"catalog");}
++        }else catalog=fetch(s,"catalog.json",8192,"catalog");
++        sig=fetch(s,update?"update.catalog.sig":"catalog.sig",1024,"signature");
++        ComponentPackage.Catalog checked=ComponentPackage.verifyCatalog(catalog,sig,currentSigner(c),s);
++        if(update!=(checked.revision>0))throw new java.io.IOException("catalog-revision");
++        return new SignedOffer(catalog,sig,checked);
++    }
+     @PluginMethod public void catalogInfo(PluginCall call){getActivity().runOnUiThread(()->{
+         if(!local()){call.reject("component-context");return;}
+         ComponentSpec spec;try{spec=spec(call);}catch(Exception e){call.reject("component-unsupported");return;}
+         Context c=getContext().getApplicationContext();METADATA.execute(()->{
+             try{
+-                byte[] catalog=fetch(spec,"catalog.json",8192,"catalog"),sig=fetch(spec,"catalog.sig",1024,"signature");
+-                ComponentPackage.Catalog checked=ComponentPackage.verifyCatalog(catalog,sig,currentSigner(c),spec);
+-                ComponentDownloads.prefs(c,spec).edit().putLong("listedBytes",checked.bytes).apply();
+-                call.resolve(new JSObject().put("bytes",checked.bytes).put("abi",spec.abi));
++                ComponentPackage.Catalog checked=offer(c,spec).checked;
++                ComponentDownloads.prefs(c,spec).edit().putLong("listedBytes",checked.bytes).putInt("availableRevision",checked.revision).apply();
++                call.resolve(new JSObject().put("bytes",checked.bytes).put("availableRevision",checked.revision).put("abi",spec.abi));
+             }catch(Exception e){call.reject(safeTransferCode("catalog-verify",e));}
+         });
+     });}
+@@ -153,7 +202,7 @@ public final class TablohComponentsPlugin extends Plugin {
+         if(!local()){call.reject("component-context");return;}
+         ComponentSpec spec;try{spec=spec(call);}catch(Exception e){call.reject("component-unsupported");return;}
+         Context c=getContext().getApplicationContext();
+-        if(splitInstalled(c,spec.id)){call.resolve(new JSObject().put("status","installed"));return;}
++
+         if(BUSY.get()||pendingSession(c,spec.id)){call.reject("component-busy");return;}
+         if(ComponentDownloads.active(ComponentDownloads.prefs(c,spec).getString("state","missing"))){call.resolve(new JSObject().put("status","queued"));return;}
+         EXEC.execute(()->{try{prefs(c,spec.id).edit().putString("state","missing").remove("error").apply();ComponentDownloads.schedule(c,spec);call.resolve(new JSObject().put("status","queued"));}catch(Exception e){call.reject("component-queue-failed");}});
+@@ -179,7 +228,7 @@ public final class TablohComponentsPlugin extends Plugin {
+         if(!local()){call.reject("component-context");return;}
+         ComponentSpec spec;try{spec=spec(call);}catch(Exception e){call.reject("component-unsupported");return;}
+         Context c=getContext().getApplicationContext();
+-        if(splitInstalled(c,spec.id)){call.resolve(new JSObject().put("status","installed"));return;}
++
+         if(pendingSession(c,spec.id)||ComponentDownloads.active(ComponentDownloads.prefs(c,spec).getString("state","missing"))||!BUSY.compareAndSet(false,true)){call.reject("component-busy");return;}
+         try{Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("application/zip");
+             startActivityForResult(call,picker,"packagePicked");}catch(Exception e){error(call);}
+@@ -202,6 +251,7 @@ public final class TablohComponentsPlugin extends Plugin {
+         if(!Boolean.TRUE.equals(call.getBoolean("confirm",false))){call.reject("component-confirmation-required");return;}
+         ComponentSpec spec;try{spec=spec(call);}catch(Exception e){call.reject("component-unsupported");return;}
+         if(!guard(call,true,spec))return;
++        revisionFloor(getContext(),spec,installedRevision(getContext(),spec.id));
+         try{currentSigner();}catch(Exception e){error(call);return;}
+         install(null,call,spec);
+     });}
+@@ -213,7 +263,7 @@ public final class TablohComponentsPlugin extends Plugin {
+                 try{
+                     boolean removing=module==null;
+                     if(removing&&!splitInstalled(getContext(),spec.id)){call.resolve(new JSObject().put("status","missing"));return;}
+-                    if(!removing&&splitInstalled(getContext(),spec.id)){call.resolve(new JSObject().put("status",assetReady(getContext(),spec.id)?"installed":"restart"));return;}
++                    if(!removing){requireNewRevision(getContext(),spec,module.revision);}
+                     PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_INHERIT_EXISTING);
+                     p.setAppPackageName(ComponentPackage.PACKAGE);if(!removing)p.setSize(module.size());
+                     if(Build.VERSION.SDK_INT>=31)p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
+@@ -224,7 +274,9 @@ public final class TablohComponentsPlugin extends Plugin {
+                         Intent reply=new Intent(getContext(),ComponentInstallReceiver.class).setAction("com.altabloh.app.COMPONENT_INSTALL_RESULT").putExtra("expected",sessionId).putExtra("module",spec.id);
+                         int flags=PendingIntent.FLAG_UPDATE_CURRENT;if(Build.VERSION.SDK_INT>=31)flags|=PendingIntent.FLAG_MUTABLE;
+                         PendingIntent callback=PendingIntent.getBroadcast(getContext(),sessionId,reply,flags);
+-                        prefs(getContext(),spec.id).edit().putInt("session",sessionId).putString("state","pending").putString("operation",removing?"remove":"install").commit();
++                        if(!prefs(getContext(),spec.id).edit().putInt("session",sessionId).putString("state","pending").putString("operation",removing?"remove":"install")
++                            .putInt("expectedRevision",removing?-1:module.revision).putLong("expectedBuild",ComponentPackage.VERSION).commit())
++                            throw new java.io.IOException("component-session-state");
+                         session.commit(callback.getIntentSender());
+                         // Keep the verified cache after commit: Android may still cancel or reject.
+                         // A later attempt reuses the same signed payload; the OS may evict cache under storage pressure.
+diff --git a/tests/component-pilot.test.cjs b/tests/component-pilot.test.cjs
+index 47e1600..c491e85 100644
+--- a/tests/component-pilot.test.cjs
++++ b/tests/component-pilot.test.cjs
+@@ -70,7 +70,8 @@ test('queued download can be paused and resumed through the same module',async()
+ });
+ test('download checks signed catalog before APK transfer and surfaces only safe stage codes',async()=>{
+  const native=fs.readFileSync('android/app/src/main/java/com/altabloh/app/TablohComponentsPlugin.java','utf8');const method=fs.readFileSync('android/app/src/main/java/com/altabloh/app/ComponentDownloadWorker.java','utf8');
+- assert.ok(method.indexOf('ComponentPackage.verifyCatalog')<method.indexOf('ComponentTransfer.fetch'));assert.match(method,/verifyPayload/);assert.match(native,/SocketTimeoutException/);assert.match(native,/component-session-failed/);
++ assert.match(native,/ComponentPackage.verifyCatalog\(catalog,sig,currentSigner\(c\),s\)/);
++ assert.ok(method.includes('TablohComponentsPlugin.offer')&&method.indexOf('TablohComponentsPlugin.offer')<method.indexOf('requireNewRevision')&&method.indexOf('requireNewRevision')<method.indexOf('ComponentTransfer.fetch'));assert.match(method,/verifyPayload/);assert.match(native,/SocketTimeoutException/);assert.match(native,/component-session-failed/);
+  let code='component-apk-http-503';const context={URL,Capacitor:{Plugins:{TablohComponents:{status:async()=>{throw {code}}}}}};vm.createContext(context);vm.runInContext(fs.readFileSync(p+'/assets/component-pilot-ui.js','utf8'),context);
+  assert.equal((await context.TablohComponentUI.status()).code,code);code='component-catalog-timeout';assert.equal((await context.TablohComponentUI.status()).code,code);code='component-apk-redirect';assert.equal((await context.TablohComponentUI.status()).code,code);code='component-catalog-source';assert.equal((await context.TablohComponentUI.status()).code,code);code='https://private.example/path';assert.equal((await context.TablohComponentUI.status()).code,'component-bridge-error');
+ });
+@@ -115,3 +116,15 @@ test('approved detail stages reflect the native state and never invent verificat
+   if(name==='paused')assert.ok(f.btn('navigation','download'));
+  }
+ });
++
++test('installed Smart update downloads only Smart, then waits for explicit confirmation',async()=>{
++ let state='installed',downloads=[],installs=[];
++ const f=fixture({status:async({module})=>module==='tabloh_smart'?{status:state,installed:true,installedRevision:0,availableRevision:1,updateAvailable:true,ready:state==='ready'}:{status:'installed',installed:true},download:async a=>{downloads.push(a.module);state='ready';return {status:'ready'}},installDownloaded:async a=>{installs.push(a.module);assert.equal(a.confirm,true);state='installing';return {status:'installing'}}});
++ await f.flush();assert.ok(f.btn('tabloh_smart','update'));f.btn('tabloh_smart','update').onclick();await f.flush();
++ assert.deepEqual(downloads,['tabloh_smart']);assert.deepEqual(installs,[]);assert.ok(f.btn('tabloh_smart','install'));
++ f.btn('tabloh_smart','install').onclick();await f.flush();assert.deepEqual(installs,['tabloh_smart']);
++});
++test('catalog refresh includes installed components',async()=>{
++ const requests=[];const f=fixture({status:async()=>({status:'installed',installed:true,listedBytes:0}),catalogInfo:async a=>{requests.push(a.module);return {bytes:100,availableRevision:1}}});
++ await f.flush();await f.flush();assert.deepEqual(requests.sort(),['navigation','receipt_ocr','tabloh_smart']);
++});
+diff --git a/tests/java/ComponentReleaseHostCheck.java b/tests/java/ComponentReleaseHostCheck.java
+index f17af58..8bc86b5 100644
+--- a/tests/java/ComponentReleaseHostCheck.java
++++ b/tests/java/ComponentReleaseHostCheck.java
+@@ -111,6 +111,27 @@ public final class ComponentReleaseHostCheck {
+             try {ComponentReleaseHost.open(start,"apk",0,()->++reads[0]>1,u->f);throw new AssertionError("expected cancellation");}
+             catch (InterruptedIOException expected) {check(f.disconnected);}
+         });
++        test("same-build revision independently addresses all six artifacts",()->{
++            for(String id:ComponentSpec.IDS)for(String abi:new String[]{"arm64-v8a","armeabi-v7a","x86","x86_64"}){
++                ComponentSpec s=ComponentSpec.select(id,new String[]{abi});
++                String prefix=s.id+(s.abi.isEmpty()?"":"-"+s.abi);
++                URL apk=ComponentReleaseHost.revisionUrl(s,1020900,3);
++                check(apk.toString().equals(ROOT+"1020900/"+prefix+".r3.apk"));
++                check(ComponentReleaseHost.githubUrl(s,"update.catalog.json",1020900).toString().equals(ROOT+"1020900/"+prefix+".update.catalog.json"));
++                check(ComponentReleaseHost.open(apk,"apk",0,()->false,u->new Fake(u,200,null)).getResponseCode()==200);
++            }
++        });
++        test("revision rejects replay and same revision; retains independent per-module floor",()->{
++            check(ComponentRevisionPolicy.permits(0,0,1));
++            check(ComponentRevisionPolicy.updateAvailable(1,1,2));
++            check(!ComponentRevisionPolicy.permits(2,2,1));
++            check(!ComponentRevisionPolicy.permits(2,2,2));
++            check(!ComponentRevisionPolicy.permits(-1,2,0));
++            check(ComponentRevisionPolicy.permits(-1,2,2));
++            check(!ComponentRevisionPolicy.permits(-2,0,1));
++            check(!ComponentRevisionPolicy.permits(-1,-1,1));
++            check(ComponentRevisionPolicy.permits(0,0,1)); // unrelated OCR unaffected by Smart revision
++        });
+         System.out.println(passed+" source-level JVM checks passed");
+     }
+ }
